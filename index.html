@@ -1014,7 +1014,7 @@ async function enter(quick){
   if(entering||!landing)return;entering=true;audio();if(ac?.state==='suspended')ac.resume().catch(()=>{});const again=!!city;
   try{
     scene??=await import('./cut.js');
-    await scene.play({box:$('cut'),under:$('under'),page:landing,ac,score:music.on,voice:loud,quick:quick||calm.matches,
+    await scene.play({box:$('cut'),under:$('under'),page:landing,ac,score:music.on,voice:loud||music.on,/* the opening always speaks, unless both voice and music are off */quick:quick||calm.matches,
       async boot(){
         root.classList.remove('plain','landed');root.classList.add('arriving','full');scrollTo(0,0);await boot();
         if(again){city?.hold(0);city?.resize();if(landing.period()!==key){picked=null;show(landing.period())}else drawList(true)}

@@ -31,7 +31,7 @@ function deck(ac, { score, voice }) {
         if (loop) { s.loop = true; s.loopEnd = loop; }
         if (!loop && late > (len ?? b.duration) - .1) return;
         // The music steps back while a line is spoken.
-        if (voice) for (const [at, sec] of dips) { g.gain.setTargetAtTime(gain * .4, Math.max(ac.currentTime, due + at - .15), .1); g.gain.setTargetAtTime(gain, due + at + sec, .45); }
+        if (voice) for (const [at, sec] of dips) { g.gain.setTargetAtTime(gain * .28, Math.max(ac.currentTime, due + at - .15), .1); g.gain.setTargetAtTime(gain, due + at + sec, .45); }
         s.start(Math.max(due, ac.currentTime), from + (loop ? 0 : late), ...(len && !loop ? [len - late] : [])); all.add(s);
         h.stop = (ease = .3) => { g.gain.setTargetAtTime(0, ac.currentTime, ease); s.stop(ac.currentTime + ease * 6); };
       }).catch(e => console.error('scene sound', e)); return h;
@@ -159,7 +159,7 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, re
     } else { box.classList.add('go'); under.className = 'go quick'; await wait(350); }
     under.className = 'black'; page.gone(); box.classList.add('dark');
     // Black, with one blue light and a heartbeat, for as long as loading takes.
-    const began = performance.now(); let hello; if (!quick && !skipped) { beat = sound.play('beat', { on: .5, loop: 1.5, gain: .9 }); hello = setTimeout(() => { if (skipped) return; caption('Welcome'); sound.play('welcome', { from: LINES[0].say[0], len: LINES[0].say[1] }); setTimeout(() => { if (!film) caption(''); }, 2300); }, 900); }
+    const began = performance.now(); let hello; if (!quick && !skipped) { beat = sound.play('beat', { on: .5, loop: 1.5, gain: .9 }); hello = setTimeout(() => { if (skipped) return; caption('Welcome'); sound.play('welcome', { from: LINES[0].say[0], len: LINES[0].say[1], gain: 1.7 }); setTimeout(() => { if (!film) caption(''); }, 2300); }, 900); }
     await wait(60); const market = await boot();
     if (!quick && !skipped) try { film = await galaxy(canvas, market); for (const t of [.02, 8, 14, 21]) { film.draw(t); await wait(16); } } catch (e) { console.error('scene', e); film = null; }
     if (film) await race(Promise.all([load('voyage').catch(() => {}), wait(3400 - (performance.now() - began))])); clearTimeout(hello);
@@ -172,7 +172,7 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, re
 
   function voyage(market) {
     beat?.stop(.12); caption(''); sound.play('voyage', { dips: LINES.slice(1).map(l => [LEAD + l.at, l.say[1] - 1.6]) }); spark.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.1)', offset: .3 }, { transform: 'scale(.04)' }], { duration: LEAD * 1000, easing: 'ease-in', fill: 'forwards' });
-    for (const l of LINES.slice(1)) sound.play('welcome', { on: LEAD + l.at, from: l.say[0], len: l.say[1], gain: 1.25 });
+    for (const l of LINES.slice(1)) sound.play('welcome', { on: LEAD + l.at, from: l.say[0], len: l.say[1], gain: 1.7 });
     const start = performance.now() + LEAD * 1000, names = film.suns.map((s, i) => { const m = [...market.top].slice(0, 10).reverse()[i], d = document.createElement('div'); for (const [c, v] of [['r', market.top.indexOf(m) + 1], ['t', m.t], ['c', m.c]]) { const e = document.createElement(c === 't' ? 'b' : 'span'); e.className = c; e.textContent = v; d.append(e); } q('.names').append(d); return d; });
     if (names.length) names.at(-1).className = 'first'; const p = film.eye.position.clone(); let shot = -1;
     return new Promise(done => {
