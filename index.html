@@ -205,7 +205,11 @@ html:not(.replaying) .play{display:none!important}
 #list{--h:56px;margin:4px 12px 0}
 .row{grid-template-columns:30px minmax(0,1fr) 66px 84px;gap:0 8px;padding-right:10px}.row .mini{display:block}.rank,.row>.who,.row>.mini{grid-row:1/3}.rank{padding-left:8px}.tick{font-size:17px}.chg{grid-area:1/4;align-self:end;font-size:17px;line-height:1.3}.price{grid-area:2/4;align-self:start;font-size:13px;line-height:1.3}
 #hud,#cmd,#hint{justify-self:stretch!important}
-.pinned:not(.full) #tabs{position:fixed;z-index:20;top:4px;left:11px;right:11px;margin:0;background:#070e18}.pinned:not(.full) .top{padding-bottom:var(--tabs,66px)}/* The bar stays above everything that scrolls under it, or it could not be tapped. */.pinned:not(.full) .hero{z-index:20}.pinned:not(.full) .stagebox{top:62px}#detail,.ahead,#list{scroll-margin-top:58px}
+.pinned:not(.full) #tabs{position:fixed;z-index:20;top:4px;left:11px;right:11px;margin:0;background:#070e18}.pinned:not(.full) .top{padding-bottom:var(--tabs,66px)}/* The bar stays above everything that scrolls under it, or it could not be tapped. */.pinned:not(.full) .hero{z-index:20}.pinned:not(.full) .stagebox{top:62px}
+/* Solid strips behind the two fixed bars, edge to edge, so the page does not show through the gaps around them. */
+.pinned:not(.full) .top::before{content:"";position:fixed;z-index:19;top:-80px;left:0;right:0;height:142px;background:var(--bg);box-shadow:0 1px 0 var(--rule)}
+html:not(.plain,.full,.touring,.typing,.arriving) body::after{content:"";position:fixed;z-index:29;left:0;right:0;bottom:-80px;height:calc(150px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -1px 0 var(--rule)}
+#detail,.ahead,#list{scroll-margin-top:58px}
 #tilt{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500}#tilt input{flex:1;background:none}.full #tilt{display:none}
 #bar{top:10px;right:12px}#bar button{padding:0 13px 0 11px;font-size:14px}#bar .ico{width:44px;flex:none}
 #menu{top:auto;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;animation:lift .28s cubic-bezier(.2,.9,.25,1)}@media(max-width:400px){#menu .sw button{font-size:13px;gap:5px;padding:0 2px}#menu .sw svg{width:15px}}@keyframes lift{from{opacity:0;translate:0 30px}}

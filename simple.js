@@ -15,6 +15,7 @@ button{cursor:pointer}
 h1{font-size:clamp(36px,5.4vw,60px)}
 #story{color:var(--pale);margin-top:10px;max-width:72ch}
 #stale{font-weight:600;margin-top:8px}
+#lid{position:sticky;top:-1px;z-index:3;height:0}#lid::before{content:"";position:absolute;top:0;left:50%;width:100vw;height:67px;translate:-50% 0;background:var(--band)}:host(.out) #lid{display:none}
 [role=tablist]{position:sticky;top:6px;z-index:4;background:var(--band);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:24px;border:2px solid #fff;border-radius:8px;overflow:hidden}
 [role=tab]{font-weight:500;line-height:1.2;min-height:50px;padding:6px 2px;border:0;border-left:1px solid var(--line);background:none}
 [role=tab]:first-child{border-left:0}
@@ -111,7 +112,7 @@ const PAGE=`<div id="dim"></div><div class="band"><div class="wrap">
 <p id="story">Loading prices…</p>
 <p id="stale" hidden></p></div>
 <div class="go3"><button type="button" id="enter"><i class="orb"><canvas aria-hidden="true"></canvas></i><span aria-live="polite"><b>Enter the 3D market</b><small>Tap the portal 3 times</small><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span></span></button><button type="button" id="quick" hidden>Enter without the opening</button></div></div>
-<div role="tablist" aria-label="Time period" id="tabs"></div>
+<div id="lid" aria-hidden="true"></div><div role="tablist" aria-label="Time period" id="tabs"></div>
 <div class="play"><button id="go" type="button">Replay</button><input id="time" type="range" min="0" max="1000" value="1000" aria-label="Move through the period"><div id="when"></div></div>
 <div class="duo">
 <div id="list" role="tabpanel" aria-label="Highest performing stocks"></div>
