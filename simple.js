@@ -1,4 +1,5 @@
 // The simple page people land on. It lives in its own shadow tree, so its look and ids stay apart from the 3D dashboard's.
+import{createPortal}from'./portal.js';
 const LOOK=`:host{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#f1f0f5);--soft:light-dark(#5c5d68,#a7a9ba);--rule:light-dark(#dfe0e7,#2a2c3d);
 --band:light-dark(#1d2bd8,#141c94);--pale:#d3d7ff;--line:rgba(255,255,255,.24);--fill:rgba(255,255,255,.15);--hot:#ff9478;
 --dot:light-dark(#b4b9da,#4c5178);--top:light-dark(#1d2bd8,#98a2ff);--pick:light-dark(#d43d16,#ff9478)}
@@ -21,10 +22,14 @@ h1{font-size:clamp(36px,5.4vw,60px)}
 .band [role=tab]:focus-visible{outline-offset:-6px;outline-color:var(--hot)}
 .short{display:none}
 .lead{display:flex;justify-content:space-between;align-items:center;gap:20px 40px}
-#enter{flex:none;display:flex;align-items:center;gap:16px;min-height:68px;padding:10px 24px 10px 14px;border:0;border-radius:14px;background:#04060f;color:#fff;text-align:left;box-shadow:0 0 0 1px rgba(140,205,255,.35),0 10px 40px rgba(0,0,30,.35);transition:box-shadow .3s,transform .3s}
-#enter:hover{box-shadow:0 0 0 1px #9fd8ff,0 0 44px rgba(90,180,255,.55);transform:scale(1.02)}#enter b{display:block;font-weight:600;font-size:18px;line-height:1.3}#enter small{color:#a9c4e6;font-size:14px}
+/* The portal: its light spills over the page, so the canvas is larger than the button. */
+#enter{position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:20px;min-height:132px;padding:0 6px 0 0;border:0;background:none;color:#fff;text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;border-radius:66px 14px 14px 66px}
+#enter b{display:block;font:500 25px/1.15 Spectral,Georgia,serif}#enter small{display:block;color:#dfe5ff;font-size:15px;margin-top:5px;min-height:1.5em}#enter>span{position:relative;min-width:250px}
+.pips{display:flex;gap:7px;margin-top:9px}.pips i{width:30px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);transition:background .3s,box-shadow .3s}.pips .on{background:#fff;box-shadow:0 0 10px 2px #7fdcff}
+#dim{position:fixed;inset:0;z-index:5;pointer-events:none;background:#01030f;opacity:0;transition:opacity .7s}#dim[data-level="1"]{opacity:.42}#dim[data-level="2"]{opacity:.74}#dim[data-level="3"]{opacity:.74}
+.band .wrap{position:relative}#enter.hit canvas{animation:hit .5s cubic-bezier(.2,.8,.3,1)}@keyframes hit{0%{scale:.9}35%{scale:1.13}to{scale:1}}#enter[data-level="2"]>span{animation:hum .11s linear infinite}@keyframes hum{25%{translate:.7px -.5px}75%{translate:-.7px .6px}}
 #quick{border:0;background:none;color:#fff;text-decoration:underline;text-underline-offset:5px;min-height:44px;padding:0 6px;font-size:14px}#quick[hidden]{display:none}.go3{display:grid;justify-items:center;gap:2px}
-.orb{position:relative;width:44px;height:44px;flex:none;border-radius:50%;background:radial-gradient(circle,#fff 0 7%,#a9e2ff 12%,rgba(70,150,255,.75) 26%,rgba(40,90,255,.28) 48%,transparent 70%);animation:orb 2.4s ease-in-out infinite}@keyframes orb{50%{transform:scale(1.22)}}
+.orb{position:relative;width:120px;height:132px;flex:none}.orb canvas{position:absolute;left:50%;top:50%;width:360px;height:360px;margin:-180px;pointer-events:none}
 .play{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:16px;align-items:center;margin-block:14px 10px}
 #go{min-height:44px;border:0;border-radius:8px;background:var(--hot);color:#14110f;font-weight:600}
 #when{font:500 22px/1.1 Spectral,Georgia,serif;text-align:right;min-width:132px;font-variant-numeric:lining-nums tabular-nums}
@@ -88,7 +93,7 @@ svg text{font:13px Inter,system-ui,sans-serif}
 #swarm circle{transition:transform .7s cubic-bezier(.3,.8,.3,1)}
 footer{border-top:1px solid var(--rule);padding-block:18px 40px;font-size:14px;color:var(--soft)}
 @media(max-width:1080px){.duo{grid-template-columns:minmax(0,1fr);gap:36px}#detail{scroll-margin-top:12px}}
-@media(max-width:800px){.lead{display:block}#enter{width:100%;margin-top:16px}}
+@media(max-width:800px){.lead{display:block}#enter{width:100%;margin-top:12px;gap:16px}#enter>span{min-width:0}#enter b{font-size:clamp(19px,6vw,25px)}.go3{justify-items:start!important}#quick{margin-left:134px}}
 @media(max-width:600px){.wrap{padding-inline:16px}.band{padding-block:22px 32px}.long{display:none}.short{display:inline}
 [role=tablist]{margin-top:16px}.play{grid-template-columns:96px minmax(0,1fr) 108px;gap:12px;margin-block:8px 6px}#when{font-size:18px;min-width:0}
 .row{grid-template-columns:26px minmax(0,1fr) 62px 86px;gap:0 8px;padding-right:8px}.rank,.row>.who,.row>.mini{grid-row:1/3}.rank{padding-left:6px}.chg{grid-area:1/4;align-self:end;font-size:16px;line-height:1.3}.price{grid-area:2/4;align-self:start;font-size:13px;line-height:1.3;color:var(--pale)}
@@ -97,15 +102,15 @@ footer{border-top:1px solid var(--rule);padding-block:18px 40px;font-size:14px;c
 /* Leaving: every piece comes loose, so nothing may clip it. */
 :host([hidden]){display:none}:host(.out) *{color:#e6f4ff!important;transition:color .6s,background-color .6s}:host(.out) :is([role=tab],#go,input,.track){background-color:rgba(255,255,255,.12)!important}
 :host(.out){background:none;pointer-events:none;user-select:none;animation:none}:host(.out) .band{background:none}:host(.out) :is(#list,.row,#hits,.name){overflow:visible}:host(.out) .row::before{opacity:0;transition:opacity .4s}:host(.out) #enter{background:none;box-shadow:none;transform:none}#enter b,#enter small{display:block;width:max-content}:host(.out) :is(.row,#list,#stats,#stats div,[role=tab],footer){border-color:transparent}:host(.out) [role=tablist]{background:none;border-color:transparent;overflow:visible;position:relative;top:0}:host(.out) .orb{visibility:hidden}
-:host(.out) .ghost{color:transparent!important}
+:host(.out) #dim{opacity:0}:host(.out) .ghost{color:transparent!important}
 .loose{display:inline-block}.bit{display:inline-block;white-space:pre}
-@media(prefers-reduced-motion:reduce){.orb{animation:none}.row,.row::before,#swarm circle{transition:none}}
+@media(prefers-reduced-motion:reduce){#enter *{animation:none!important}.row,.row::before,#swarm circle{transition:none}}
 `;
-const PAGE=`<div class="band"><div class="wrap">
+const PAGE=`<div id="dim"></div><div class="band"><div class="wrap">
 <div class="lead"><div><h1>Top 10 stocks</h1>
 <p id="story">Loading prices…</p>
 <p id="stale" hidden></p></div>
-<div class="go3"><button type="button" id="enter"><i class="orb"></i><span><b>Enter the 3D market</b><small>Best with the sound on</small></span></button><button type="button" id="quick" hidden>Enter without the opening</button></div></div>
+<div class="go3"><button type="button" id="enter"><i class="orb"><canvas aria-hidden="true"></canvas></i><span aria-live="polite"><b>Enter the 3D market</b><small>Tap the portal 3 times</small><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span></span></button><button type="button" id="quick" hidden>Enter without the opening</button></div></div>
 <div role="tablist" aria-label="Time period" id="tabs"></div>
 <div class="play"><button id="go" type="button">Replay</button><input id="time" type="range" min="0" max="1000" value="1000" aria-label="Move through the period"><div id="when"></div></div>
 <div class="duo">
@@ -129,7 +134,7 @@ const PAGE=`<div class="band"><div class="wrap">
 <div class="wrap"><footer>Ranks every stock in the S&amp;P 500 by change in closing price, not counting dividends. Prices come from Yahoo Finance and update after the market closes each trading day. For information only, not investment advice.</footer></div>
 `;
 /** Fills `host` with the simple page. `data` is a promise of data.json; `enter(quick)` runs when someone asks for the 3D market. */
-export function createSimple(host,data,enter,flown=()=>false){
+export function createSimple(host,data,enter,flown=()=>false,charge=()=>{}){
 const page=host.attachShadow({mode:'open'});page.innerHTML='<style>'+LOOK+'</style>'+PAGE;
 const theme=()=>{host.style.colorScheme=document.documentElement.dataset.theme||'light dark'};theme();new MutationObserver(theme).observe(document.documentElement,{attributeFilter:['data-theme']});
 const P=[['1d','1 day','1D','the day'],['1w','1 week','1W','the week'],['1m','1 month','1M','the month'],['3m','3 months','3M','the past 3 months'],['6m','6 months','6M','the past 6 months'],['1y','1 year','1Y','the year']];
@@ -346,7 +351,7 @@ data.then(d=>{
   show(key);
   let w=innerWidth,raf;const ro=new ResizeObserver(()=>{if(innerWidth===w)return;w=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawList(true);drawChart();swarm()})});ro.observe(host);
 }).catch(e=>{console.error(e);$('story').textContent='Prices could not be loaded. Please reload the page.'});
-$('enter').onclick=()=>enter(false);$('quick').onclick=()=>enter(true);const offer=()=>{$('quick').hidden=!flown()};offer();
+const portal=createPortal($('enter'),$('dim'),{charge,open:()=>enter(false)});$('quick').onclick=()=>{portal.halt();enter(true)};const offer=()=>{$('quick').hidden=!flown()};offer();
 let kept=[];
 // Cut a line of text into pieces that can fly on their own.
 const cut=(e,by)=>{kept.push([e,[...e.childNodes]]);const t=e.textContent;e.replaceChildren(...t.split(by).filter(Boolean).map(w=>el('span','bit',w)));return[...e.children]};
@@ -363,5 +368,5 @@ return{period:()=>key,
     host.classList.add('out');return Object.assign(look,{pieces:pieces.slice(0,260)});
   },
   gone(){host.hidden=true},
-  back(k){for(const a of page.getAnimations())a.cancel();for(const[e,c]of kept)e.replaceChildren(...c);kept=[];host.classList.remove('out');for(const x of page.querySelectorAll('.ghost,.loose'))x.classList.remove('ghost','loose');host.hidden=false;offer();if(k!==key){picked=null;show(k)}$('enter').focus({preventScroll:true})}};
+  back(k){for(const a of page.getAnimations())a.cancel();for(const[e,c]of kept)e.replaceChildren(...c);kept=[];host.classList.remove('out');for(const x of page.querySelectorAll('.ghost,.loose'))x.classList.remove('ghost','loose');host.hidden=false;portal.reset();offer();if(k!==key){picked=null;show(k)}$('enter').focus({preventScroll:true})}};
 }

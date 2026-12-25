@@ -52,7 +52,7 @@ function pull(pieces, spark, from) {
     }
     const delay = 120 + (1 - near) * 420 + Math.random() * 420; e.animate(frames, { duration: PULL - 140 - delay, delay, fill: 'both' });
   }
-  spark.animate([{ transform: `translate(${from.x - X}px,${from.y - Y}px) scale(.55)` }, { transform: 'translate(0,0) scale(.8)', offset: .45, easing: 'ease-in' }, { transform: 'scale(1.7)', offset: .97 }, { transform: 'scale(1)' }], { duration: PULL, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+  spark.animate([{ transform: `translate(${from.x - X}px,${from.y - Y}px) scale(2.6)` }, { transform: 'translate(0,0) scale(.8)', offset: .45, easing: 'ease-in' }, { transform: 'scale(1.7)', offset: .97 }, { transform: 'scale(1)' }], { duration: PULL, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
 }
 
 const STAR = `

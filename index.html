@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Top 10 stocks</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Michroma&family=Saira:wght@400..700&family=Spectral:wght@500&display=swap">
-<link rel="modulepreload" href="simple.js"><link rel="preload" href="data.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="simple.js"><link rel="modulepreload" href="portal.js"><link rel="preload" href="data.json" as="fetch" crossorigin>
 <style>
 :root{color-scheme:dark;--bg:#04070d;--ink:#eef9ff;--soft:#a9bfd0;--pale:#93abbd;--rule:rgba(150,215,255,.20);--edge:rgba(150,220,255,.34);--panel:rgba(7,14,24,.66);--hot:#7ce9ff;--down:#ff7488;--violet:#b9a2ff;
 --spec:linear-gradient(90deg,#74f0ff,#a79bff 38%,#ff8ad6 70%,#ffc08a);--dot:#4d6a84;--top:var(--hot);--pick:#fff;--band:#04070d;--head:Michroma,"Saira",sans-serif}
@@ -338,6 +338,8 @@ const SOUNDS={
   no:()=>{tone(220,{len:.35,vol:.2,to:120,type:'triangle'});tone(233,{at:.03,len:.35,vol:.12,to:110,type:'triangle'})},
   // Number one: a deep hit under a bright chord.
   top:()=>{tone(92,{len:2.2,vol:.5,to:41});air(300,5200,1.6,.3);[440,659,880,1319,1760].forEach((f,i)=>tone(f,{at:.12+i*.05,len:2.4,vol:.07}))},
+  // The portal takes power: higher and longer with each tap.
+  charge:n=>{const f=[0,110,165,220][n];tone(f/2,{len:1.6,vol:.5,to:f/3.2});tone(f*2,{len:1.1+n*.3,vol:.13,to:f*5,type:'triangle'});air(200,1800*n,1+n*.35,.22+n*.09);[4,5,6,8].forEach((m,i)=>tone(f*m,{at:.06+i*.07,len:1.3+n*.3,vol:.05+n*.015}))},
   listen:()=>{tone(660,{len:.12,vol:.13});tone(990,{at:.1,len:.2,vol:.13})}
 };
 // Original music. "Explore" plays while someone looks around; the tour has its own loop in two layers, and its second layer
@@ -593,7 +595,7 @@ function step(){
   if(loud)utter(s.h+'. '+s.t).then(()=>{if(auto&&at===turn)soon(700)},()=>{if(auto&&at===turn&&touring)soon(HOLD)});
 }
 function next(){if(++stepNo>=steps.length){endTour();return}step()}
-function endTour(){clearTimeout(timer);music.start();turn++;(said++,quiet());touring=false;root.classList.remove('touring');$('tour').hidden=true;city?.resize();if(picked){pick(null);city?.reset()}else{cur=ranked(1)[0][1];detail();paint()}}
+function endTour(){clearTimeout(timer);awake.off();music.start();turn++;(said++,quiet());touring=false;root.classList.remove('touring');$('tour').hidden=true;city?.resize();if(picked){pick(null);city?.reset()}else{cur=ranked(1)[0][1];detail();paint()}}
 $('tourgo').onclick=()=>{if(D&&city)guide(Object.assign(plan(),{rise:RISE,top:4}))};
 // The briefing: the latest day in about half a minute, told by the hologram.
 function brief(){
@@ -605,7 +607,7 @@ function brief(){
 function briefing(){if(!D||!city)return;seen();picked=null;if(key!=='1d')show('1d');guide(brief())}
 const seen=()=>{store.set('seen',D.asOf);$('dock').querySelector('[value=brief]').classList.remove('fresh')};
 function guide(list){
-  audio();stop();moment(1,true);steps=list;stepNo=0;if(loud)(async()=>{for(const x of steps)await page.ready(x.h+'. '+x.t).catch(()=>{})})();touring=true;music.start('tour');hush();wide(true);root.classList.add('touring');
+  audio();stop();moment(1,true);steps=list;stepNo=0;if(loud)(async()=>{for(const x of steps)await page.ready(x.h+'. '+x.t).catch(()=>{})})();touring=true;awake.on();music.start('tour');hush();wide(true);root.classList.add('touring');
   const g=$('tour');g.querySelector('.segs').replaceChildren(...steps.map(()=>el('i')));g.hidden=false;city.resize();step();
 }
 $('tour').querySelector('.next').onclick=next;$('tourx').onclick=endTour;
@@ -1009,9 +1011,22 @@ let booted=null;const boot=()=>booted??=prices.then(async d=>{
   let w=innerWidth,raf;const ro=new ResizeObserver(()=>{if(innerWidth===w)return;w=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawList(true);drawChart();swarm();sketchDraw()})});ro.observe(document.body);await built;
 }).catch(e=>{console.error(e);$('story').textContent='Prices could not be loaded. Please reload the page.'});
 
+// Keeps the screen on while something plays that nobody touches. The browser's own request can be refused inside another page,
+// so a tiny live video runs beside it: phones stay awake while a video plays.
+const awake={
+  lock:null,video:null,want:false,
+  on(){this.want=true;clearTimeout(this.end);this.ask();
+    if(!this.video)try{const c=document.createElement('canvas'),v=this.video=document.createElement('video');c.width=c.height=16;const x=c.getContext('2d');this.paint=()=>{x.fillStyle=this.odd?'#000':'#010101';this.odd=!this.odd;x.fillRect(0,0,16,16)};this.paint();
+      v.srcObject=c.captureStream(4);v.muted=v.playsInline=true;v.setAttribute('aria-hidden','true');v.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:1';root.append(v)}catch(e){this.video=null}
+    if(this.video){clearInterval(this.beat);this.beat=setInterval(this.paint,250);this.video.play().catch(()=>{})}},
+  async ask(){if(!this.want||this.lock||document.hidden)return;try{const l=await navigator.wakeLock.request('screen');if(!this.want){l.release();return}this.lock=l;l.addEventListener('release',()=>{this.lock=null})}catch{}},
+  // Let go a while after the end, so the phone does not go dark the moment the scene is over.
+  off(sec=45){clearTimeout(this.end);this.end=setTimeout(()=>{this.want=false;this.lock?.release().catch(()=>{});clearInterval(this.beat);this.video?.pause()},sec*1e3)}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&awake.want){awake.ask();awake.video?.play().catch(()=>{})}});
 // Coming in from the simple page: "cut.js" plays the scene and calls back when the dashboard should load, appear and take over.
 async function enter(quick){
-  if(entering||!landing)return;entering=true;audio();if(ac?.state==='suspended')ac.resume().catch(()=>{});const again=!!city;
+  if(entering||!landing)return;entering=true;awake.on();audio();if(ac?.state==='suspended')ac.resume().catch(()=>{});const again=!!city;
   try{
     scene??=await import('./cut.js');
     await scene.play({box:$('cut'),under:$('under'),page:landing,ac,score:music.on,voice:loud||music.on,/* the opening always speaks, unless both voice and music are off */quick:quick||calm.matches,
@@ -1025,10 +1040,10 @@ async function enter(quick){
       land(){root.classList.remove('arriving','full');root.classList.add('landed');city?.free(false);city?.resize();requestAnimationFrame(()=>{city?.resize();drawList(true);drawChart();swarm();sketchDraw();dispatchEvent(new Event('scroll'))});if(music.on)music.start();store.set('flown','1');setTimeout(()=>root.classList.remove('landed'),2200)}
     });
   }catch(e){console.error('enter',e);$('cut').hidden=$('under').hidden=true;root.classList.remove('plain','arriving','full');await boot();city?.hold(0);city?.free(false);city?.resize()}
-  entering=false;$('leave').focus({preventScroll:true});
+  entering=false;awake.off();$('leave').focus({preventScroll:true});
 }
 $('leave').onclick=()=>{if(entering)return;if(touring)endTour();said++;quiet();music.stop();wide(false);city?.hold(1e9);root.classList.add('plain');scrollTo(0,0);landing.back(key)};
-import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'));
+import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'),n=>{audio();fx('charge',n)});
   // Fetch the sounds and the 3D code while the person reads, so the scene can start at once.
   const early=()=>import('./cut.js').then(m=>{scene=m;return m.warm()}).catch(()=>{});'requestIdleCallback'in window?requestIdleCallback(early,{timeout:3e3}):setTimeout(early,1500)
 }).catch(e=>{console.error(e);root.classList.remove('plain');boot()});
