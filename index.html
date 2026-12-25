@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" class="plain"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Top 10 stocks</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Saira:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Michroma&family=Saira:wght@400..700&family=Spectral:wght@500&display=swap">
+<link rel="modulepreload" href="simple.js"><link rel="preload" href="data.json" as="fetch" crossorigin>
 <style>
 :root{color-scheme:dark;--bg:#04070d;--ink:#eef9ff;--soft:#a9bfd0;--pale:#93abbd;--rule:rgba(150,215,255,.20);--edge:rgba(150,220,255,.34);--panel:rgba(7,14,24,.66);--hot:#7ce9ff;--down:#ff7488;--violet:#b9a2ff;
 --spec:linear-gradient(90deg,#74f0ff,#a79bff 38%,#ff8ad6 70%,#ffc08a);--dot:#4d6a84;--top:var(--hot);--pick:#fff;--band:#04070d;--head:Michroma,"Saira",sans-serif}
@@ -179,9 +180,6 @@ footer a{color:inherit}footer{padding-block:20px 44px;font-size:14px;color:var(-
 .full .play{grid-column:1/3;justify-self:center;width:min(820px,100%)}.full #bar{grid-column:1/3;justify-self:center}.full #cmd{grid-column:1/3;width:380px}.full #hint{display:none}
 .touring .top,.touring #bar,.touring #hud,.touring .play,.touring #hint,.touring #cmd{display:none!important}
 .flat #bar,.flat #stage,.flat #hint,.flat #hud{display:none}.flat .hero{display:flex;flex-direction:column;min-height:0}.flat #list{align-self:stretch;order:3}.flat #cmd{width:auto;align-self:stretch}
-#gate{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;text-align:center;overflow:hidden;background:radial-gradient(60% 50% at 50% 50%,rgba(3,10,19,.72),rgba(2,4,9,.95));transition:opacity .7s}#gate[hidden]{display:none}#gate.out{opacity:0;pointer-events:none}#gate.out .rings{scale:1.7}
-.rings{position:absolute;left:50%;top:50%;width:min(620px,150vw,88svh);aspect-ratio:1;translate:-50% -50%;fill:none;stroke:var(--hot);transition:scale .8s cubic-bezier(.5,0,.8,.4)}.rings .a{stroke-opacity:.3}.rings .b{stroke-width:7;stroke-opacity:.32;stroke-dasharray:.5 1.5;animation:spin 60s linear infinite}.rings .c{stroke:var(--violet);stroke-width:2;stroke-dasharray:22 11.333;animation:spin 14s linear infinite reverse}@keyframes spin{to{rotate:360deg}}
-#gate .in{position:relative;width:min(330px,72vw)}#gate h2{font-size:clamp(23px,6.4vw,33px)}#gate p{color:var(--soft);margin-top:12px}#gb{display:grid;gap:6px;margin-top:22px}#gb[hidden]{display:none}#begin{min-height:50px}#skip{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:5px}
 .mv{margin-left:7px;font-size:12px;font-weight:600;color:var(--hot)}.mv.new{padding:0 5px;border-radius:4px;corner-shape:bevel;background:var(--hot);color:#04121b;font-size:11px}.mv.dn{color:var(--pale)}
 #deck,#dock{display:none}
 @media(max-width:1180px){.hero{grid-template-columns:372px minmax(0,1fr);padding-inline:20px;gap:14px 16px}.row{grid-template-columns:32px minmax(0,1fr) 72px 80px}.row .mini{display:none}.wrap{padding-inline:20px}.top{gap:16px}h1{font-size:32px}[role=tab]{font-size:14px}#cmd{width:100%}#hud{margin-bottom:66px}#bar button{padding:0 11px}}
@@ -221,11 +219,36 @@ footer a{color:inherit}footer{padding-block:20px 44px;font-size:14px;color:var(-
 #chart svg{height:250px}#stats{grid-template-columns:repeat(3,minmax(0,1fr))}#stats div{padding:10px 12px}#stats b{font-size:17px}
 .more{grid-template-columns:minmax(0,1fr);gap:26px}.market{padding-top:52px}}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.gh,.draw h2,.market h2,.market .wrap>p{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}@keyframes rise{from{opacity:.2;transform:translateY(22px)}}}}
-@media(prefers-reduced-motion:reduce){.rings g{animation:none!important}#gate,.rings,#deck button{transition:none!important}.card,#mic.on{animation:none;transform:none!important}.segs i.now::before{animation:none;transform:none}.row,.row::before,#swarm circle,#pill,#hud,.track i,#stage canvas{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#deck button{transition:none!important}.card,#mic.on{animation:none;transform:none!important}.segs i.now::before{animation:none;transform:none}.row,.row::before,#swarm circle,#pill,#hud,.track i,#stage canvas{transition:none!important}}
+/* The simple page comes first; the 3D market stays hidden until someone enters it. */
+.plain{color-scheme:light dark;background:light-dark(#fff,#0d0e18)}.plain[data-theme=light]{color-scheme:light}.plain[data-theme=dark]{color-scheme:dark}.plain body{background:none}
+.plain body>*:not(#simple,#under,#cut),html:not(.plain) #simple{display:none!important}#simple{position:relative;z-index:91}
+#leave{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 11px;margin-top:12px;font-weight:500;font-size:15px;white-space:nowrap}#leave svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}@media(max-width:800px){.top{position:relative}#leave{position:absolute;right:12px;top:0;margin:0;padding:0 11px 0 6px;font-size:14px;gap:2px;background:none;border-color:transparent;color:var(--hot)}#leave span{display:none}.top h1{font-size:clamp(25px,7.9vw,36px)!important}}
+/* The scene. "under" lies behind the flying pieces of the page, "cut" in front of them. */
+#under,#cut{position:fixed;inset:0;overflow:hidden;contain:strict}#under{z-index:90;background:#000103}#cut{z-index:92;color:#eaf7ff;touch-action:none}#under[hidden],#cut[hidden]{display:none}#under i{position:absolute;inset:0}#cut:not(.go){visibility:hidden}
+#under .page{background:linear-gradient(var(--band) var(--edge),var(--page) 0);clip-path:circle(75vmax)}#under .deep{background:radial-gradient(circle,#2f5cff,#1420a8 38%,#070b4a 75%);clip-path:circle(75vmax);opacity:0}
+#under .whirl{inset:auto;left:calc(50% - 80vmax);top:calc(50% - 80vmax);width:160vmax;height:160vmax;opacity:0;background:repeating-conic-gradient(from 0deg,transparent 0 9deg,rgba(130,205,255,.34) 13deg,transparent 15deg 24deg,rgba(180,150,255,.22) 29deg,transparent 32deg 40deg);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 30%,transparent 68%)}
+#under.go .page,#under.go .deep{animation:shut 3.45s cubic-bezier(.62,0,.6,1) forwards}#under.go .deep{animation:shut 3.45s cubic-bezier(.62,0,.6,1) forwards,seen .8s forwards}#under.go .whirl{animation:whirl 3.5s cubic-bezier(.5,0,.7,.6) forwards}#under.quick i{display:none}#under.quick{animation:seen .35s}#under.black i{display:none}
+@keyframes shut{to{clip-path:circle(0)}}@keyframes seen{from{opacity:0}to{opacity:1}}@keyframes whirl{0%{opacity:0;transform:scale(1.1)}35%{opacity:.9}90%{opacity:1}to{opacity:0;transform:rotate(620deg) scale(0)}}
+#cut .film{position:absolute;inset:0;width:100%;height:100%;display:block}#cut .film[hidden]{display:none}#cut.dark{background:#000103}#cut.open{background:none}#cut.quick:not(.open){animation:seen .35s}#cut.quick.open{transition:opacity .5s;opacity:0}
+#cut .spark{position:absolute;left:50%;top:50%;width:0;height:0}#cut .spark i{position:absolute;border-radius:50%}.lit .spark,.open .spark{visibility:hidden}
+#cut .dot{inset:-7px;background:#fff;box-shadow:0 0 12px 4px #bfeaff,0 0 34px 12px rgba(70,160,255,.9),0 0 90px 34px rgba(30,90,255,.55)}#cut .glow{inset:-170px;background:radial-gradient(circle,rgba(80,170,255,.55),rgba(40,90,255,.2) 32%,transparent 68%);animation:thump 1.5s ease-out infinite}#cut .ray{left:-46vw;right:-46vw;top:-1px;height:2px;border-radius:0!important;background:linear-gradient(90deg,transparent,rgba(130,205,255,.75) 42%,#fff 50%,rgba(130,205,255,.75) 58%,transparent);opacity:0}.dark .ray{animation:ray 3s 1.5s ease-in-out infinite alternate}
+@keyframes thump{0%{transform:scale(.72);opacity:.65}9%{transform:scale(1.2);opacity:1}18%{transform:scale(.95)}27%{transform:scale(1.1);opacity:.95}to{transform:scale(.72);opacity:.65}}@keyframes ray{from{opacity:0;transform:scaleX(.1)}to{opacity:.8;transform:none}}
+#cut .flash{position:absolute;inset:0;background:radial-gradient(circle,#fff,#d6efff 45%,#7cc0ff);opacity:0;pointer-events:none}
+#cut .bar{position:absolute;left:0;right:0;top:0;height:clamp(58px,10vh,104px);background:#000;transform:translateY(-101%);transition:transform 1.1s cubic-bezier(.6,0,.2,1)}#cut .low{top:auto;bottom:0;transform:translateY(101%)}#cut.go:not(.quick,.done) .bar{transform:none}
+#cut .cap{position:absolute;left:20px;right:20px;bottom:calc(clamp(58px,10vh,104px) + 26px);text-align:center;font:400 clamp(15px,1.7vw,24px)/1.5 var(--head);letter-spacing:.02em;text-wrap:balance;text-shadow:0 0 22px #1f6dff,0 1px 6px #000;opacity:0;transition:opacity .5s,letter-spacing 3.5s ease-out}#cut .cap.on{opacity:1;letter-spacing:.09em}
+#cut .skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc((clamp(58px,10vh,104px) - 44px)/2);min-width:76px;min-height:44px;border:1px solid rgba(160,215,255,.4);border-radius:9px;background:rgba(0,3,10,.6);color:#d4ebfb;transition:opacity .4s}#cut.open .skip{opacity:0;pointer-events:none}#cut.open{pointer-events:none}
+#cut .names div{position:absolute;left:0;top:0;opacity:0;display:grid;width:max-content;margin:34px 0 0 -30px;line-height:1.2;transform-origin:30px -20px;text-shadow:0 0 12px #000,0 0 4px #000}.names .r{font-size:15px;color:#ffd591}.names .r::before{content:"No. "}.names .t{font:400 30px/1.2 var(--head)}.names .c{font-size:23px;font-weight:600;color:#8eecff}.names .first .t{font-size:42px;color:#ffe2a8}
+/* Arrival: the galaxy fills the screen alone, then the controls come in one after another. */
+:is(.top,#bar,#list,#deck,#cmd,#hint,#tilt,.play,#dock){transition:opacity .9s,translate .9s cubic-bezier(.2,.7,.2,1)}.arriving :is(.top,#bar,#list,#deck,#cmd,#hint,#tilt,.play,#dock,#tags,#hud){opacity:0!important;pointer-events:none;translate:0 26px;transition:none}
+.landed #bar{transition-delay:.25s}.landed :is(#list,#deck){transition-delay:.45s}.landed :is(#cmd,.play,#tilt,#hint,#dock){transition-delay:.7s}.arriving,.arriving body{overflow:hidden}
+@media(prefers-reduced-motion:reduce){#cut *,#under *{animation:none!important}:is(.top,#bar,#list,#deck,#cmd,#hint,#tilt,.play,#dock){transition:none!important}}
 </style></head><body>
-<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gh" hidden><svg class="rings" viewBox="-200 -200 400 400" aria-hidden="true"><g class="a"><circle r="190"/><path d="M-190 0h26M190 0h-26M0-190v26M0 190v-26"/></g><g class="b"><circle r="160" pathLength="120"/></g><g class="c"><circle r="132" pathLength="100"/></g></svg><div class="in"><h2 id="gh">Connecting to the market</h2><p id="gp"></p><div id="gb" hidden><button type="button" class="solid" id="begin">Start the briefing</button><button type="button" id="skip">Explore on my own</button></div></div></div>
+<div id="simple"></div>
+<div id="under" hidden><i class="page"></i><i class="deep"></i><i class="whirl"></i></div>
+<div id="cut" role="dialog" aria-modal="true" aria-label="Entering the 3D market" hidden><div class="names" aria-hidden="true"></div><div class="spark"><i class="glow"></i><i class="ray"></i><i class="dot"></i></div><div class="flash"></div><i class="bar"></i><i class="bar low"></i><p class="cap" aria-live="polite"></p><button type="button" class="skip">Skip</button></div>
 <section class="hero">
-<header class="top"><div><h1>Top <span class="ten">10</span> stocks</h1><p id="story">Loading prices…</p><p id="sky"></p><p id="stale" hidden></p></div>
+<header class="top"><div><h1>Top <span class="ten">10</span> stocks</h1><p id="story">Loading prices…</p><p id="sky"></p><p id="stale" hidden></p><button type="button" id="leave" class="glass"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Simple<span> view</span></button></div>
 <div role="tablist" aria-label="Time period" id="tabs" class="glass"><span id="pill"></span></div></header>
 <div class="stagebox">
 <div id="stage"><div id="tags" aria-hidden="true"></div></div>
@@ -286,7 +309,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)');
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 let D,S,IX,key='1d',pi=0,pos=1,picked=null,cur,playing=0,lastRank=0,dots=[],city=null,leaders=[],hover=null;
-const rows=new Map();
+const rows=new Map();let entering=false;
 
 // Sound effects, made on the spot with Web Audio. Nothing plays until the first tap or key press.
 let ringing=store.get('sound')!=='0',ac=null,bus,noise;const heardAt={};
@@ -347,7 +370,7 @@ function fx(name,v){
 }
 for(const type of['pointerdown','keydown','click'])addEventListener(type,()=>{if(ringing&&audio()?.state==='suspended')ac.resume().catch(()=>{})},true);
 // Browsers only allow music after a tap, so it begins with the first one.
-addEventListener('click',()=>{setTimeout(()=>{if(music.on&&!music.kind&&!touring&&!gate.open)music.start()})},true);
+addEventListener('click',()=>{setTimeout(()=>{if(music.on&&!music.kind&&!touring&&!root.classList.contains('plain')&&!entering)music.start()})},true);
 addEventListener('click',e=>{if(e.target.closest?.('button')&&!e.target.closest('[role=tab],.row,.card,#views,#mic,#go,#full,#tourgo'))fx('tick')},true);
 
 
@@ -945,25 +968,12 @@ if(window.claude?.use){
 }
 const PROMPT=$('ask').placeholder;
 
-// First visit: an opening that also gives the browser the tap it needs before it allows sound.
-const gate={
-  open:false,rest:[...document.body.children].filter(e=>e.id!=='gate'&&e.tagName!=='SCRIPT'),
-  show(){this.open=true;$('gate').hidden=false;for(const e of this.rest)e.inert=true;this.late=setTimeout(()=>this.close(),12e3)},
-  ready(){
-    clearTimeout(this.late);if(!this.open)return;if(!city){this.close();return}const i=IX.c[pi];
-    decode($('gh'),'The market closed '+(i<0?'down ':'up ')+pct(Math.abs(i),1).replace('+',''));$('gp').textContent=day(D.asOf,{weekday:'long',month:'long',day:'numeric'})+'. Hear what happened in under a minute.';$('gb').hidden=false;$('begin').focus({preventScroll:true})},
-  close(){if(!this.open)return;clearTimeout(this.late);this.open=false;for(const e of this.rest)e.inert=false;$('gate').classList.add('out');setTimeout(()=>{$('gate').hidden=true},calm.matches?0:800)}
-};
-$('begin').onclick=()=>{audio();gate.close();briefing()};$('skip').onclick=()=>{seen();gate.close()};
-$('gate').onkeydown=e=>{if(e.key==='Escape'&&!$('gb').hidden)$('skip').click()};
-if(!store.get('seen'))gate.show();
-
 // The menu bar on phones.
 const glide=q=>{const e=q?document.querySelector(q):null;scrollTo({top:e?e.getBoundingClientRect().top+scrollY-(innerWidth<=800?52:8):0,behavior:calm.matches?'auto':'smooth'})};
 for(const b of $('dock').children)b.onclick=()=>({top:()=>glide(),brief:briefing,chart:()=>glide('#detail'),ahead:()=>glide('.ahead'),ask(){audio();if(!city){glide('#cmd');$('ask').focus();return}wide(true);if(shown!=='head')$('views').querySelector('[value=head]').click();else if(!root.classList.contains('talk'))say(GREET)}})[b.value]();
 {const spot=()=>{const y=innerHeight*.45,a=document.querySelector('.ahead').getBoundingClientRect(),c=$('detail').getBoundingClientRect(),v=!a.height||a.top>y?c.top>y?'top':'chart':a.bottom>y?'ahead':'';for(const b of $('dock').children){const on=b.value===v;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}};
 // On a phone the time frames stay at the top of the screen once they would scroll away.
-const pin=()=>{const on=root.classList.contains('pinned'),top=document.querySelector('.top'),h=$('tabs').offsetHeight,want=innerWidth<=800&&!root.classList.contains('full')&&top.getBoundingClientRect().bottom-h<4;
+const pin=()=>{const on=root.classList.contains('pinned'),top=document.querySelector('.top'),h=$('tabs').offsetHeight,want=innerWidth<=800&&!root.classList.contains('full')&&!root.classList.contains('plain')&&top.getBoundingClientRect().bottom-h<4;
   if(want===on)return;if(want)root.style.setProperty('--tabs',h+12+'px');root.classList.toggle('pinned',want)};
 let q=0;const both=()=>{q||=requestAnimationFrame(()=>{q=0;pin();spot()})};addEventListener('scroll',both,{passive:true});addEventListener('resize',both);both()}
 addEventListener('focusin',e=>root.classList.toggle('typing',e.target.matches('input:not([type=range])')));addEventListener('focusout',()=>root.classList.remove('typing'));
@@ -986,14 +996,40 @@ addEventListener('touchend',e=>{if(!from||e.touches.length)return;const t=e.chan
 
 {const s=store.get('period');if(P.some(p=>p[0]===s))key=s}
 show(key);
-fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+const prices=fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()});prices.catch(()=>{});let landing=null,scene=null;
+// The 3D market loads only when someone goes in.
+let booted=null;const boot=()=>booted??=prices.then(async d=>{
   const load=s=>({...s,D:unpack(s.d,s.o),I:unpack(s.i)});
   S=d.stocks.map(load);IX=load(d.index);D=d;
   MIX.of=(store.get('mix')||'').split(',').map(t=>S.find(s=>s.t===t)).filter(Boolean);refreshMix();
   if(Date.now()-new Date(d.asOf+'T21:00Z')>5*864e5){$('stale').textContent='These prices are more than 5 days old. The daily update may have stopped.';$('stale').hidden=false}
-  if(gate.open)key='1d';show(key);const built=build();if(store.get('seen')!==d.asOf)$('dock').querySelector('[value=brief]').classList.add('fresh');
+  key=landing?.period()||key;show(key);const built=build();if(store.get('seen')!==d.asOf)$('dock').querySelector('[value=brief]').classList.add('fresh');
   const ready=import('./chat.js').then(({createChat})=>{chat=createChat({S,IX,D,forecast:()=>ahead,key:()=>key,show:k=>{picked=null;show(k)}});offer(['Daily briefing',...chat.hello().chips])}).catch(e=>console.error(e));
-  fetch('forecast.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async f=>{if(!f.firms?.length)throw 0;ahead=f;drawAhead();await ready}).catch(e=>console.error('forecast',e)).finally(()=>Promise.all([built,ready]).then(()=>gate.ready()));
-  let w=innerWidth,raf;const ro=new ResizeObserver(()=>{if(innerWidth===w)return;w=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawList(true);drawChart();swarm();sketchDraw()})});ro.observe(document.body);
-}).catch(e=>{console.error(e);$('story').textContent='Prices could not be loaded. Please reload the page.';gate.close()});
+  fetch('forecast.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async f=>{if(!f.firms?.length)throw 0;ahead=f;drawAhead();await ready}).catch(e=>console.error('forecast',e));
+  let w=innerWidth,raf;const ro=new ResizeObserver(()=>{if(innerWidth===w)return;w=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawList(true);drawChart();swarm();sketchDraw()})});ro.observe(document.body);await built;
+}).catch(e=>{console.error(e);$('story').textContent='Prices could not be loaded. Please reload the page.'});
+
+// Coming in from the simple page: "cut.js" plays the scene and calls back when the dashboard should load, appear and take over.
+async function enter(quick){
+  if(entering||!landing)return;entering=true;audio();if(ac?.state==='suspended')ac.resume().catch(()=>{});const again=!!city;
+  try{
+    scene??=await import('./cut.js');
+    await scene.play({box:$('cut'),under:$('under'),page:landing,ac,score:music.on,voice:loud,quick:quick||calm.matches,
+      async boot(){
+        root.classList.remove('plain','landed');root.classList.add('arriving','full');scrollTo(0,0);await boot();
+        if(again){city?.hold(0);city?.resize();if(landing.period()!==key){picked=null;show(landing.period())}else drawList(true)}
+        city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await new Promise(r=>setTimeout(r,1100));city?.hold(6e5)}
+        return{all:(S||[]).map(s=>s.c[pi]??0),top:(leaders||[]).map(s=>({t:s.t,c:pct(s.c[pi],s.c[pi]>=100?0:1)}))};
+      },
+      reveal(plainly){city?.hold(0);city?.resize();if(plainly)city?.shape(shown);else setTimeout(()=>{city?.shape(shown);fx('rise')},1500)},
+      land(){root.classList.remove('arriving','full');root.classList.add('landed');city?.free(false);city?.resize();requestAnimationFrame(()=>{city?.resize();drawList(true);drawChart();swarm();sketchDraw();dispatchEvent(new Event('scroll'))});if(music.on)music.start();store.set('flown','1');setTimeout(()=>root.classList.remove('landed'),2200)}
+    });
+  }catch(e){console.error('enter',e);$('cut').hidden=$('under').hidden=true;root.classList.remove('plain','arriving','full');await boot();city?.hold(0);city?.free(false);city?.resize()}
+  entering=false;$('leave').focus({preventScroll:true});
+}
+$('leave').onclick=()=>{if(entering)return;if(touring)endTour();said++;quiet();music.stop();wide(false);city?.hold(1e9);root.classList.add('plain');scrollTo(0,0);landing.back(key)};
+import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'));
+  // Fetch the sounds and the 3D code while the person reads, so the scene can start at once.
+  const early=()=>import('./cut.js').then(m=>{scene=m;return m.warm()}).catch(()=>{});'requestIdleCallback'in window?requestIdleCallback(early,{timeout:3e3}):setTimeout(early,1500)
+}).catch(e=>{console.error(e);root.classList.remove('plain');boot()});
 }</script></body></html>

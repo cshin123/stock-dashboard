@@ -50,7 +50,7 @@ jobs:
       - name: Gather the site
         run: |
           mkdir /tmp/site
-          cp -r index.html chat.js city.js head.js three.module.min.js forecast.json data.json music v /tmp/site/
+          cp -r index.html simple.js cut.js chat.js city.js head.js three.module.min.js forecast.json data.json music v /tmp/site/
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
