@@ -1033,7 +1033,7 @@ async function enter(quick){
       async boot(){
         root.classList.remove('plain','landed');root.classList.add('arriving','full');scrollTo(0,0);await boot();
         if(again){city?.hold(0);city?.resize();if(landing.period()!==key){picked=null;show(landing.period())}else drawList(true)}
-        city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await new Promise(r=>setTimeout(r,1100));city?.hold(6e5)}
+        city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await city?.ready;await new Promise(r=>setTimeout(r,1100));city?.hold(6e5)}
         return{all:(S||[]).map(s=>s.c[pi]??0),top:(leaders||[]).map(s=>({t:s.t,c:pct(s.c[pi],s.c[pi]>=100?0:1)}))};
       },
       wake(){city?.hold(0)},
@@ -1044,7 +1044,7 @@ async function enter(quick){
   }catch(e){console.error('enter',e);$('cut').hidden=$('under').hidden=true;root.classList.remove('plain','arriving','full');await boot();city?.hold(0);city?.free(false);city?.resize()}
   entering=false;awake.off();$('leave').focus({preventScroll:true});
 }
-$('leave').onclick=()=>{if(entering)return;if(touring)endTour();said++;quiet();music.stop();wide(false);city?.hold(1e9);root.classList.add('plain');scrollTo(0,0);landing.back(key)};
+$('leave').onclick=()=>{if(entering)return;if(touring)endTour();said++;quiet();music.stop();wide(false);city?.hold(1e9);root.classList.add('plain');scrollTo(0,0);landing.back(key);setTimeout(()=>{if(root.classList.contains('plain')&&!entering)scene?.warm()},1500)};
 import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'),n=>{audio();fx('charge',n);awake.on();awake.off()});
   // Fetch the sounds and the 3D code while the person reads, so the scene can start at once.
   const early=()=>import('./cut.js').then(m=>{scene=m;return m.warm()}).catch(()=>{});'requestIdleCallback'in window?requestIdleCallback(early,{timeout:3e3}):setTimeout(early,1500)

@@ -17,7 +17,7 @@ const load = name => files[name] ??= (async () => {
   const f = await fetch('music/' + name + '.mp3'); if (!f.ok) throw new Error(name + ' ' + f.status);
   return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(await f.arrayBuffer());
 })().catch(e => { delete files[name]; throw e; });
-export const warm = () => (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage'].map(load), import('./three.module.min.js')]));
+export const warm = () => { const sounds = (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage'].map(load), import('./three.module.min.js')])); sounds.then(prepare).catch(() => {}); return sounds; };
 
 /** The sound of one showing. Everything runs through `out`, so a skip can fade it all at once. */
 function deck(ac, { score, voice }) {
@@ -75,52 +75,65 @@ function backdrop(under) {
 }
 const painted = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
+/* The galaxy is built in small steps while someone still reads the simple page, so nothing is left to do at the explosion.
+   Between steps the page gets its turn; `busy` stops the work while the page is flying apart, and `hurry` finishes it in the dark. */
+let made = null, busy = false, hurry = false;
+const turn = async () => { do await new Promise(r => hurry || !window.requestIdleCallback ? setTimeout(r, busy ? 60 : 0) : requestIdleCallback(r, { timeout: 400 })); while (busy || (document.hidden && !hurry)); };
+const prepare = () => made ??= galaxy(document.createElement('canvas')).catch(e => { made = null; throw e; });
+
 /* Acts two to four, drawn with three.js. `draw(t)` paints the moment t seconds after the explosion. */
-export async function galaxy(canvas, { all, top }) {
+async function galaxy(canvas) {
   const T = await import('./three.module.min.js'), small = Math.min(innerWidth, innerHeight) < 700, tall = innerWidth < innerHeight, N = small ? 60e3 : 110e3;
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.setClearColor(0x000103, 1); renderer.outputColorSpace = T.LinearSRGBColorSpace;
   let ratio = Math.min(devicePixelRatio, small ? 1.75 : 1.5); const scene = new T.Scene(), eye = new T.PerspectiveCamera(50, 1, .05, 600), px = { value: 1 }, time = { value: 0 };
   const rnd = Math.random, bell = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2, col = new T.Color(), A = T.AdditiveBlending;
   const place = () => { const core = rnd() < .15, r = core ? Math.abs(bell()) * 5.5 : (2.2 + 27 * rnd() ** .82) * (1 + .16 * bell()), arm = Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() < .22 ? 1.1 * bell() * 2 : 0); return [r, core ? rnd() * 6.283 : arm - 2.15 * Math.log(1 + r * .42) + bell() * (.62 + 1.1 / (1 + r * .35)), bell() * (core ? 2.4 * Math.exp(-r * .28) : .55 + r * .018)]; };
-  const cloud = (n, colour, size, uniforms) => {
+  const cloud = async (n, colour, size, uniforms) => {
     const g = new T.BufferGeometry(), disc = new Float32Array(n * 3), dir = new Float32Array(n * 4), tint = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { const p = place(), u = rnd() * 2 - 1, f = rnd() * 6.283, q = Math.sqrt(1 - u * u); disc.set(p, i * 3); dir.set([q * Math.cos(f), u * .8, q * Math.sin(f), rnd()], i * 4); colour(p, i); col.convertLinearToSRGB(); tint.set([col.r, col.g, col.b, size(p, i)], i * 4); }
+    for (let i = 0; i < n; i++) { if (i % 5e3 === 4999) await turn(); const p = place(), u = rnd() * 2 - 1, f = rnd() * 6.283, q = Math.sqrt(1 - u * u); disc.set(p, i * 3); dir.set([q * Math.cos(f), u * .8, q * Math.sin(f), rnd()], i * 4); colour(p, i); col.convertLinearToSRGB(); tint.set([col.r, col.g, col.b, size(p, i)], i * 4); }
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('disc', new T.BufferAttribute(disc, 3)); g.setAttribute('dir', new T.BufferAttribute(dir, 4)); g.setAttribute('tint', new T.BufferAttribute(tint, 4));
-    const m = new T.ShaderMaterial({ vertexShader: STAR, fragmentShader: DOT, uniforms: { t: time, px, ...uniforms }, blending: A, depthTest: false, depthWrite: false, transparent: true }), o = new T.Points(g, m); o.frustumCulled = false; scene.add(o); return m.uniforms;
+    const m = new T.ShaderMaterial({ vertexShader: STAR, fragmentShader: DOT, uniforms: { t: time, px, ...uniforms }, blending: A, depthTest: false, depthWrite: false, transparent: true }), o = new T.Points(g, m); o.frustumCulled = false; scene.add(o); return Object.assign(m.uniforms, { tints: { value: g.getAttribute('tint') } });
   };
-  const dust = cloud(N, ([r]) => { const k = clamp(r / 30, 0, 1), v = rnd(); if (r < 5) col.setHSL(.55 + v * .06, .8, .55 + v * .25); else if (v < .07) col.setHSL(.92, .9, .68); else if (v < .12) col.setHSL(.10, .9, .7); else col.setHSL(mix(.54, .72, clamp(k + (v - .5) * .45, 0, 1)), .85, .34 + v * .2); }, () => .11 + .30 * rnd() ** 6, { gain: { value: small ? 1.15 : .95 }, big: { value: 1 } });
+  const dust = await cloud(N, ([r]) => { const k = clamp(r / 30, 0, 1), v = rnd(); if (r < 5) col.setHSL(.55 + v * .06, .8, .55 + v * .25); else if (v < .07) col.setHSL(.92, .9, .68); else if (v < .12) col.setHSL(.10, .9, .7); else col.setHSL(mix(.54, .72, clamp(k + (v - .5) * .45, 0, 1)), .85, .34 + v * .2); }, () => .11 + .30 * rnd() ** 6, { gain: { value: small ? 1.15 : .95 }, big: { value: 1 } });
   // One star for each company: blue if it gained, rose if it fell.
-  const five = cloud(all.length, (p, i) => { if (all[i] < 0) col.setHSL(.95, .95, .68); else col.setHSL(.53, 1, .75); }, () => .34, { gain: { value: 0 }, big: { value: 1 } });
+  const five = await cloud(500, () => col.setHSL(.53, 1, .75), () => .34, { gain: { value: 0 }, big: { value: 1 } });
 
+  await turn();
   const paint = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return new T.CanvasTexture(c); };
   const fog = paint(128, 128, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `rgba(255,255,255,${(Math.exp(-((i / 12) ** 2) * 5) * (1 - i / 12)).toFixed(4)})`); c.fillStyle = g; c.fillRect(0, 0, w, w); });
   const flare = paint(512, 512, (c, w) => { const m = w / 2; c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(m, m, 0, m, m, m * .34); g.addColorStop(0, '#fff'); g.addColorStop(.12, 'rgba(255,255,255,.8)'); g.addColorStop(.35, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); for (const [sx, sy, a] of [[1, .012, .95], [.012, .5, .5]]) { c.save(); c.translate(m, m); c.scale(sx, sy); g = c.createRadialGradient(0, 0, 0, 0, 0, m); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.3, `rgba(255,255,255,${a * .4})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-m, -m, w, w); c.restore(); } });
   const ring = paint(512, 512, (c, w) => { const m = w / 2, g = c.createRadialGradient(m, m, 0, m, m, m); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.72, 'rgba(255,255,255,.03)'); g.addColorStop(.93, 'rgba(255,255,255,.6)'); g.addColorStop(.96, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+  await turn();
   const sprite = (map, colour, opacity, w, h = w) => { const s = new T.Sprite(new T.SpriteMaterial({ map, color: new T.Color(colour).convertLinearToSRGB(), opacity, blending: A, depthTest: false, depthWrite: false, transparent: true })); s.scale.set(w, h, 1); scene.add(s); return s; };
   const clouds = Array.from({ length: small ? 10 : 16 }, (_, i) => { const [r, a] = place(), s = sprite(fog, new T.Color().setHSL([.6, .72, .55, .86][i % 4], .85, .5), 0, 14 + rnd() * 12); s.userData = { r: 4 + r * .8, a, o: .05 + rnd() * .05 }; return s; });
   // The glow of the arms, painted flat along the same spiral the stars follow.
-  const veil = new T.Mesh(new T.PlaneGeometry(70, 70), new T.MeshBasicMaterial({ map: paint(1024, 1024, (c, w) => {
-    c.globalCompositeOperation = 'lighter'; const m = w / 2, k = w / 70, blob = document.createElement('canvas'); blob.width = blob.height = 64; const b = blob.getContext('2d');
+  let sky; const veil = new T.Mesh(new T.PlaneGeometry(70, 70), new T.MeshBasicMaterial({ map: paint(1024, 1024, (c, w) => { sky = [c, w]; }), blending: A, transparent: true, depthTest: false, side: T.DoubleSide, opacity: 0 })); await turn();
+  {
+    const [c, w] = sky; c.globalCompositeOperation = 'lighter'; const m = w / 2, k = w / 70, blob = document.createElement('canvas'); blob.width = blob.height = 64; const b = blob.getContext('2d');
     for (const [h, n] of [[212, 3400], [258, 1900], [192, 1100], [322, 620]]) {
       b.clearRect(0, 0, 64, 64); const g = b.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `hsla(${h},90%,62%,.075)`); g.addColorStop(.5, `hsla(${h},90%,52%,.022)`); g.addColorStop(1, `hsla(${h},90%,45%,0)`); b.fillStyle = g; b.fillRect(0, 0, 64, 64);
-      for (let i = 0; i < n; i++) { const [r, a] = place(), z = (1.3 + 7 * rnd() ** 2.4) * k * (.6 + r * .016); if (r < 31) c.drawImage(blob, m + Math.cos(a) * r * k - z / 2, m + Math.sin(a) * r * k - z / 2, z, z); }
+      for (let i = 0; i < n; i++) { if (i % 400 === 399) await turn(); const [r, a] = place(), z = (1.3 + 7 * rnd() ** 2.4) * k * (.6 + r * .016); if (r < 31) c.drawImage(blob, m + Math.cos(a) * r * k - z / 2, m + Math.sin(a) * r * k - z / 2, z, z); }
     }
-  }), blending: A, transparent: true, depthTest: false, side: T.DoubleSide, opacity: 0 })); veil.rotation.x = -Math.PI / 2; const turn = new T.Group(); turn.add(veil); scene.add(turn);
+    veil.material.map.needsUpdate = true;
+  }
+  veil.rotation.x = -Math.PI / 2; const disc = new T.Group(); disc.add(veil); scene.add(disc);
   const core = sprite(fog, 0x3f8dff, 0, 26), heart = sprite(fog, 0xd5efff, 0, 7), lens = sprite(flare, 0x8fd0ff, 0, 50), shock = sprite(ring, 0x9fdcff, 0, 1), hoop = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: ring, color: 0x4da6ff, blending: A, transparent: true, depthTest: false, side: T.DoubleSide })); hoop.rotation.x = -Math.PI / 2; scene.add(hoop);
   // Far stars, so the camera's own movement can be felt.
   { const n = 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, f = rnd() * 6.283, q = Math.sqrt(1 - u * u), b = .12 + .6 * rnd() ** 4; p.set([q * Math.cos(f) * 260, u * 260, q * Math.sin(f) * 260], i * 3); c.set([b * .8, b * .92, b], i * 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); scene.add(new T.Points(g, new T.PointsMaterial({ size: small ? 2.2 : 1.8, sizeAttenuation: false, vertexColors: true, blending: A, depthTest: false }))); }
   // Streaks for the dive.
   const speed = { value: 0 }; { const n = 700, at = new Float32Array(n * 8); for (let i = 0; i < n; i++) { const f = rnd() * 6.283, r = 1.6 + 15 * rnd(), z = rnd() * 90; for (const e of [0, 1]) at.set([Math.cos(f) * r, Math.sin(f) * r, z, e], i * 8 + e * 4); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('at', new T.BufferAttribute(at, 4)); const l = new T.LineSegments(g, new T.ShaderMaterial({ vertexShader: RUSH, fragmentShader: 'varying float vA; void main(){ gl_FragColor=vec4(vec3(.55,.82,1.)*vA,1.); }', uniforms: { t: time, speed }, blending: A, depthTest: false, transparent: true })); l.frustumCulled = false; scene.add(l); }
   // The real top 10 stand along the camera's path, from number 10 to number 1.
-  const R = 17, STEP = .17, arc = (a, r, y) => new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), best = top.slice(0, 10).reverse();
-  const suns = best.map((s, i) => { const first = i === best.length - 1, o = sprite(flare, first ? 0xffd489 : 0xffc06a, 0, first ? 5.6 : 2.6), side = i % 2 ? 1 : -1, w = tall ? .55 : 1; o.position.copy(first ? arc(i * STEP + .12, R, .35) : arc(i * STEP, R + side * w * 1.25, .15 + .5 * Math.sin(i * 2.1))); return { o, size: o.scale.x }; });
-  const last = (best.length - 1) * STEP + .12;
+  const R = 17, STEP = .17, arc = (a, r, y) => new T.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), TEN = Array.from({ length: 10 });
+  const suns = TEN.map((s, i) => { const first = i === TEN.length - 1, o = sprite(flare, first ? 0xffd489 : 0xffc06a, 0, first ? 5.6 : 2.6), side = i % 2 ? 1 : -1, w = tall ? .55 : 1; o.position.copy(first ? arc(i * STEP + .12, R, .35) : arc(i * STEP, R + side * w * 1.25, .15 + .5 * Math.sin(i * 2.1))); return { o, size: o.scale.x }; });
+  const last = (TEN.length - 1) * STEP + .12;
 
   function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); eye.aspect = w / h; px.value = ratio * h / 900 * (tall ? 1.05 : 1); }
   size(); const later = () => { stale = true; }; addEventListener('resize', later);
   const look = new T.Vector3(), back = tall ? 1.5 : 1; let slow = 0, prev = 0, stale = false;
-  return {
-    suns, eye,
+  const film = {
+    canvas, tall, suns, eye,
+    /** Puts today's market into it: a colour for each company's star. */
+    dress(all) { const a = five.tints.value; for (let i = 0; i < 500; i++) { if ((all[i] ?? 0) < 0) col.setHSL(.95, .95, .68); else col.setHSL(.53, 1, .75); col.convertLinearToSRGB(); a.setXYZ(i, col.r, col.g, col.b); } a.needsUpdate = true; slow = prev = 0; stale = true; },
     draw(t) {
       if (stale) { stale = false; size(); }
       time.value = t; let roll = 0, fov = 50, shake = .9 * Math.exp(-t * 2.1), glow = 1; speed.value = 0; look.set(0, 0, 0);
@@ -132,7 +145,7 @@ export async function galaxy(canvas, { all, top }) {
       eye.up.set(0, 1, 0); eye.lookAt(look); eye.rotateZ(roll); eye.fov = fov; eye.updateProjectionMatrix();
       const far = soft(18, 42, eye.position.length() / back), formed = soft(1.6, 5.5, t), boom = Math.exp(-t * 1.25);
       five.gain.value = 1.25 * soft(6.4, 9, t) * (1 - .55 * soft(12, 13, t)); five.big.value = 1 + 1.1 * Math.exp(-(((t - 8.6) / 1.1) ** 2)); dust.gain.value = (small ? 1.1 : .9) * (1 - .3 * soft(6.4, 9, t)) * (1 + (small ? 4.2 : 2.8) * far * soft(1, 4, t));
-      turn.rotation.y = -t * .078; turn.scale.setScalar(mix(.35, 1, soft(1, 5, t))); veil.material.opacity = formed * mix(.4, .78, far) * (1 - .5 * soft(21.5, 23.4, t));
+      disc.rotation.y = -t * .078; disc.scale.setScalar(mix(.35, 1, soft(1, 5, t))); veil.material.opacity = formed * mix(.4, .78, far) * (1 - .5 * soft(21.5, 23.4, t));
       for (const s of clouds) { const { r, a, o } = s.userData, w = a + t * .1, k = mix(.15, 1, formed); s.position.set(Math.cos(w) * r * k, 0, Math.sin(w) * r * k); s.material.opacity = o * formed * smoothNear(eye.position.distanceTo(s.position)); }
       core.material.opacity = Math.min(1, .5 * glow + boom); core.scale.setScalar(20 + 46 * boom + 10 * (glow - 1)); heart.material.opacity = Math.min(1, .75 * glow + boom); heart.scale.setScalar(6.5 + 20 * boom);
       lens.material.opacity = Math.min(1, .42 * glow + boom * 1.2); const wide = 34 + 90 * boom; lens.scale.set(wide, wide * .62, 1);
@@ -144,6 +157,10 @@ export async function galaxy(canvas, { all, top }) {
     },
     end() { removeEventListener('resize', later); scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
   };
+  // Hand everything to the graphics chip now, one piece at a time, and let the shaders compile beside the page.
+  for (const map of [fog, flare, ring, veil.material.map]) { renderer.initTexture(map); renderer.getContext().flush(); await turn(); }
+  await Promise.race([renderer.compileAsync(scene, eye), wait(6000)]); for (const t of [.02, 8, 14, 21]) { await turn(); film.draw(t); renderer.getContext().flush(); prev = 0; }
+  return film;
 }
 const smoothNear = d => soft(2, 12, d);
 
@@ -152,12 +169,12 @@ const smoothNear = d => soft(2, 12, d);
  * the black and gives the prices, `reveal` shows its galaxy, and `land` brings in its controls.
  */
 export async function play({ box, under, page, ac, score, voice, quick, boot, wake, reveal, land }) {
-  const q = s => box.querySelector(s), spark = q('.spark'), cap = q('.cap'), flash = q('.flash'), canvas = document.createElement('canvas'), sound = deck(ac, { score, voice }), root = document.documentElement;
-  let skipped = false, over = false, film = null, beat; const skip = q('.skip'), stop = new Promise(r => { skip.onclick = () => { skipped = true; r(); }; });
+  const q = s => box.querySelector(s), spark = q('.spark'), cap = q('.cap'), flash = q('.flash'), sound = deck(ac, { score, voice }), root = document.documentElement;
+  let skipped = false, over = false, film = null, canvas, beat; const skip = q('.skip'), stop = new Promise(r => { skip.onclick = () => { skipped = true; r(); }; });
   const still = e => e.preventDefault(), keys = e => { if (e.key === 'Escape') { e.preventDefault(); skip.click(); } else if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key) && e.target !== skip) e.preventDefault(); };
   for (const k of ['wheel', 'touchmove']) addEventListener(k, still, { passive: false }); addEventListener('keydown', keys, true);
   const caption = text => { cap.classList.toggle('on', !!text); if (text) cap.textContent = text; }, blink = (a, ms) => flash.animate([{ opacity: a }, { opacity: 0 }], { duration: ms, easing: 'ease-out' });
-  box.hidden = under.hidden = false; box.className = quick ? 'quick' : ''; q('.names').replaceChildren(); q('.film')?.remove(); canvas.className = 'film'; canvas.hidden = true; box.prepend(canvas); skip.focus({ preventScroll: true });
+  box.hidden = under.hidden = false; box.className = quick ? 'quick' : ''; q('.names').replaceChildren(); q('.film')?.remove(); busy = true; hurry = false; skip.focus({ preventScroll: true });
   const race = p => Promise.race([p, stop]);
   try {
     if (!quick) {
@@ -168,18 +185,18 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
       under.className = 'go'; sound.play('enter'); pull(look.pieces, spark, look.orb);
       await race(wait(PULL));
     } else { box.classList.add('go'); under.className = 'go quick'; await wait(350); }
-    under.className = 'black'; page.gone(); box.classList.add('dark');
+    busy = false; hurry = !quick && !skipped; under.className = 'black'; page.gone(); box.classList.add('dark');
     // Black, with one blue light and a heartbeat, for as long as loading takes.
     const began = performance.now(); let hello; if (!quick && !skipped) { beat = sound.play('beat', { on: .5, loop: 1.5, gain: .9 }); hello = setTimeout(() => { if (skipped) return; caption('Welcome'); sound.play('welcome', { from: LINES[0].say[0], len: LINES[0].say[1], gain: 1.7 }); setTimeout(() => { if (!film) caption(''); }, 2300); }, 900); }
     await wait(60); const market = await boot();
-    if (!quick && !skipped) try { film = await galaxy(canvas, market); for (const t of [.02, 8, 14, 21]) { film.draw(t); await wait(16); } } catch (e) { console.error('scene', e); film = null; }
+    if (!quick && !skipped) try { film = await race(prepare()); if (film && film.tall !== innerWidth < innerHeight) { film.end(); made = null; film = await race(prepare()); } if (film) { canvas = film.canvas; canvas.className = 'film'; canvas.hidden = true; box.prepend(canvas); film.dress(market.all); film.draw(.02); } } catch (e) { console.error('scene', e); film = null; made = null; }
     if (film) await race(Promise.all([load('voyage').catch(() => {}), wait(3400 - (performance.now() - began))])); clearTimeout(hello);
     if (film && !skipped) await voyage(market); else { sound.fade(.5); await wait(quick || skipped ? 250 : 0); }
   } finally {
     over = true; beat?.stop(); if (skipped) sound.fade(.6); caption(''); q('.names').replaceChildren(); for (const k of ['wheel', 'touchmove']) removeEventListener(k, still); removeEventListener('keydown', keys, true);
-    canvas.remove(); reveal(skipped || !film || quick); box.classList.add('open'); under.hidden = true; blink(film && !skipped ? 1 : 0, 1500);
+    busy = hurry = false; canvas?.remove(); reveal(skipped || !film || quick); box.classList.add('open'); under.hidden = true; blink(film && !skipped ? 1 : 0, 1500);
   }
-  if (film && !skipped) await race(wait((LAND - ARRIVE) * 1000)); land(skipped || quick || !film); setTimeout(() => film?.end(), 2600); box.classList.add('done'); setTimeout(() => { if (over && box.classList.contains('done')) { box.hidden = true; for (const a of spark.getAnimations()) a.cancel(); } }, 1300);
+  if (film && !skipped) await race(wait((LAND - ARRIVE) * 1000)); land(skipped || quick || !film); setTimeout(() => { made?.then(f => f.end()).catch(() => {}); made = null; }, 2600); box.classList.add('done'); setTimeout(() => { if (over && box.classList.contains('done')) { box.hidden = true; for (const a of spark.getAnimations()) a.cancel(); } }, 1300);
 
   function voyage(market) {
     beat?.stop(.12); caption(''); sound.play('voyage', { dips: LINES.slice(1).map(l => [LEAD + l.at, l.say[1] - 1.6]) }); spark.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.1)', offset: .3 }, { transform: 'scale(.04)' }], { duration: LEAD * 1000, easing: 'ease-in', fill: 'forwards' });

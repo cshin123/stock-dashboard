@@ -445,14 +445,32 @@ export function createCity(host, stocks, on) {
     if (mean > 38 && level < LEVEL.length - 1) { level++; size(); if (level > 1) on.lite(); }
   }
 
-  let raf = 0, last = 0, seen = true;
+  let raf = 0, last = 0, seen = true, primed = false;
   // While a finger scrolls the page the scene waits, so the phone can give scrolling everything it has.
   let still = 0;
   const tick = t => { raf = requestAnimationFrame(tick); if (performance.now() < still && !fingers.size) { last = 0; return; } const dt = Math.min(.05, (t - last) / 1000 || .016); if (last) pace(t - last); last = t; frame(dt); };
-  const run = () => { const go = seen && !document.hidden; if (go && !raf) { last = 0; raf = requestAnimationFrame(tick); } else if (!go && raf) { cancelAnimationFrame(raf); raf = 0; } };
+  const run = () => { const go = primed && seen && !document.hidden; if (go && !raf) { last = 0; raf = requestAnimationFrame(tick); } else if (!go && raf) { cancelAnimationFrame(raf); raf = 0; } };
   new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(host);
   document.addEventListener('visibilitychange', run);
-  new ResizeObserver(size).observe(host); size(); run();
+  new ResizeObserver(size).observe(host); size();
+  // The shaders compile beside the page; the first picture is drawn when they are ready.
+  renderer.setRenderTarget(full); const compiled = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null);
+  const ready = Promise.race([compiled, new Promise(r => setTimeout(r, 5000))]).catch(() => {}).then(async () => {
+    // A first drawing is slow on the graphics chip. Do it one object at a time, tiny and unseen, so nothing on the page stands still.
+    const parts = scene.children.filter(o => o.visible);
+    try {
+      for (const o of parts) o.visible = false;
+      for (const o of parts) { o.visible = true; full.viewport.set(0, 0, 48, 48); renderer.setRenderTarget(full); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.getContext().flush(); o.visible = false; await new Promise(r => setTimeout(r, 20)); }
+    } catch (e) { console.error(e); }
+    for (const o of parts) o.visible = true; full.viewport.set(0, 0, full.width, full.height);
+    // Then the glow, one pass at a time.
+    if (LEVEL[level].bloom && t1.width) try {
+      const step = async (m, to, uniforms) => { for (const k in uniforms) m.uniforms[k].value = uniforms[k]; pass(m, to); renderer.setRenderTarget(null); renderer.getContext().flush(); await new Promise(r => setTimeout(r, 20)); };
+      renderer.setRenderTarget(full); renderer.render(scene, camera); renderer.getContext().flush(); await new Promise(r => setTimeout(r, 30));
+      await step(pick, t1, { a: full.texture }); await step(blur, t2, { a: t1.texture }); await step(blur, t3, { a: t1.texture }); await step(join, null, { a: full.texture, b: t1.texture, c: t3.texture });
+    } catch (e) { console.error(e); }
+    primed = true; run();
+  });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); on.lost(); });
 
   let want = 'city'; const tilt = k => ({ globe: .3, galaxy: .82, head: .06 })[k] ?? .56;
@@ -465,6 +483,7 @@ export function createCity(host, stocks, on) {
   }
   const wave = i => { if (!calm) { const g = goal[i]; ripple.value.set(g.x, g.y, g.z, clock); } };
   return {
+    ready,
     /** New period: regroup so the best stocks sit in the middle of their group. */
     period(change, peak) { scale = TALL / Math.log1p(Math.max(peak, .5) / 100); rank = s => change(s) ?? -1e9; arrange(); heights(change); if (sel >= 0) face(stocks[sel]); },
     /** 'city', 'peak' (one ranked mountain), 'globe', 'galaxy' or 'head' (a talking hologram). */
