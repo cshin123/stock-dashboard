@@ -226,14 +226,14 @@ footer a{color:inherit}footer{padding-block:20px 44px;font-size:14px;color:var(-
 #leave{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 11px;margin-top:12px;font-weight:500;font-size:15px;white-space:nowrap}#leave svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}@media(max-width:800px){.top{position:relative}#leave{position:absolute;right:12px;top:0;margin:0;padding:0 11px 0 6px;font-size:14px;gap:2px;background:none;border-color:transparent;color:var(--hot)}#leave span{display:none}.top h1{font-size:clamp(25px,7.9vw,36px)!important}}
 /* The scene. "under" lies behind the flying pieces of the page, "cut" in front of them. */
 #under,#cut{position:fixed;inset:0;overflow:hidden;contain:strict}#under{z-index:90;background:#000103}#cut{z-index:92;color:#eaf7ff;touch-action:none}#under[hidden],#cut[hidden]{display:none}#under i{position:absolute;inset:0}#cut:not(.go){visibility:hidden}
-#under .page{background:linear-gradient(var(--band) var(--edge),var(--page) 0);clip-path:circle(75vmax)}#under .deep{background:radial-gradient(circle,#2f5cff,#1420a8 38%,#070b4a 75%);clip-path:circle(75vmax);opacity:0}
-#under .whirl{inset:auto;left:calc(50% - 80vmax);top:calc(50% - 80vmax);width:160vmax;height:160vmax;opacity:0;background:repeating-conic-gradient(from 0deg,transparent 0 9deg,rgba(130,205,255,.34) 13deg,transparent 15deg 24deg,rgba(180,150,255,.22) 29deg,transparent 32deg 40deg);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.6) 30%,transparent 68%)}
-#under.go .page,#under.go .deep{animation:shut 3.45s cubic-bezier(.62,0,.6,1) forwards}#under.go .deep{animation:shut 3.45s cubic-bezier(.62,0,.6,1) forwards,seen .8s forwards}#under.go .whirl{animation:whirl 3.5s cubic-bezier(.5,0,.7,.6) forwards}#under.quick i{display:none}#under.quick{animation:seen .35s}#under.black i{display:none}
-@keyframes shut{to{clip-path:circle(0)}}@keyframes seen{from{opacity:0}to{opacity:1}}@keyframes whirl{0%{opacity:0;transform:scale(1.1)}35%{opacity:.9}90%{opacity:1}to{opacity:0;transform:rotate(620deg) scale(0)}}
+#under .page{background:linear-gradient(var(--band) var(--edge),var(--page) 0);}#under canvas{position:absolute;left:calc(50% - 256px);top:calc(50% - 256px);width:512px;height:512px;opacity:0;will-change:transform,opacity;--huge:5}
+#under.go .page{animation:fade .7s forwards}#under.go .deep{opacity:1;animation:shut 3.45s cubic-bezier(.62,0,.6,1) forwards}#under.go .whirl{animation:whirl 3.5s cubic-bezier(.5,0,.7,.6) forwards}#under.quick :is(i,canvas){display:none}#under.quick{animation:seen .35s}#under.black :is(i,canvas){display:none}
+@keyframes fade{to{opacity:0}}@keyframes shut{from{transform:scale(var(--huge))}to{transform:scale(0)}}@keyframes seen{from{opacity:0}to{opacity:1}}@keyframes whirl{0%{opacity:0;transform:scale(var(--huge))}35%{opacity:.9}90%{opacity:1}to{opacity:0;transform:rotate(620deg) scale(0)}}
 #cut .film{position:absolute;inset:0;width:100%;height:100%;display:block}#cut .film[hidden]{display:none}#cut.dark{background:#000103}#cut.open{background:none}#cut.quick:not(.open){animation:seen .35s}#cut.quick.open{transition:opacity .5s;opacity:0}
 #cut .spark{position:absolute;left:50%;top:50%;width:0;height:0}#cut .spark i{position:absolute;border-radius:50%}.lit .spark,.open .spark{visibility:hidden}
 #cut .dot{inset:-7px;background:#fff;box-shadow:0 0 12px 4px #bfeaff,0 0 34px 12px rgba(70,160,255,.9),0 0 90px 34px rgba(30,90,255,.55)}#cut .glow{inset:-170px;background:radial-gradient(circle,rgba(80,170,255,.55),rgba(40,90,255,.2) 32%,transparent 68%);animation:thump 1.5s ease-out infinite}#cut .ray{left:-46vw;right:-46vw;top:-1px;height:2px;border-radius:0!important;background:linear-gradient(90deg,transparent,rgba(130,205,255,.75) 42%,#fff 50%,rgba(130,205,255,.75) 58%,transparent);opacity:0}.dark .ray{animation:ray 3s 1.5s ease-in-out infinite alternate}
 @keyframes thump{0%{transform:scale(.72);opacity:.65}9%{transform:scale(1.2);opacity:1}18%{transform:scale(.95)}27%{transform:scale(1.1);opacity:.95}to{transform:scale(.72);opacity:.65}}@keyframes ray{from{opacity:0;transform:scaleX(.1)}to{opacity:.8;transform:none}}
+#cut .burst{position:absolute;width:0;height:0;opacity:0;will-change:transform,opacity}#cut .burst::before{content:"";position:absolute;inset:-300px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(214,241,255,.96) 26%,rgba(110,185,255,.7) 50%,rgba(60,110,255,0) 70%)}#cut:not(.go) .burst,#cut.dark .burst{display:none}
 #cut .flash{position:absolute;inset:0;background:radial-gradient(circle,#fff,#d6efff 45%,#7cc0ff);opacity:0;pointer-events:none}
 #cut .bar{position:absolute;left:0;right:0;top:0;height:clamp(58px,10vh,104px);background:#000;transform:translateY(-101%);transition:transform 1.1s cubic-bezier(.6,0,.2,1)}#cut .low{top:auto;bottom:0;transform:translateY(101%)}#cut.go:not(.quick,.done) .bar{transform:none}
 #cut .cap{position:absolute;left:20px;right:20px;bottom:calc(clamp(58px,10vh,104px) + 26px);text-align:center;font:400 clamp(15px,1.7vw,24px)/1.5 var(--head);letter-spacing:.02em;text-wrap:balance;text-shadow:0 0 22px #1f6dff,0 1px 6px #000;opacity:0;transition:opacity .5s,letter-spacing 3.5s ease-out}#cut .cap.on{opacity:1;letter-spacing:.09em}
@@ -245,8 +245,8 @@ footer a{color:inherit}footer{padding-block:20px 44px;font-size:14px;color:var(-
 @media(prefers-reduced-motion:reduce){#cut *,#under *{animation:none!important}:is(.top,#bar,#list,#deck,#cmd,#hint,#tilt,.play,#dock){transition:none!important}}
 </style></head><body>
 <div id="simple"></div>
-<div id="under" hidden><i class="page"></i><i class="deep"></i><i class="whirl"></i></div>
-<div id="cut" role="dialog" aria-modal="true" aria-label="Entering the 3D market" hidden><div class="names" aria-hidden="true"></div><div class="spark"><i class="glow"></i><i class="ray"></i><i class="dot"></i></div><div class="flash"></div><i class="bar"></i><i class="bar low"></i><p class="cap" aria-live="polite"></p><button type="button" class="skip">Skip</button></div>
+<div id="under" hidden><i class="page"></i></div>
+<div id="cut" role="dialog" aria-modal="true" aria-label="Entering the 3D market" hidden><div class="names" aria-hidden="true"></div><div class="spark"><i class="glow"></i><i class="ray"></i><i class="dot"></i></div><i class="burst"></i><div class="flash"></div><i class="bar"></i><i class="bar low"></i><p class="cap" aria-live="polite"></p><button type="button" class="skip">Skip</button></div>
 <section class="hero">
 <header class="top"><div><h1>Top <span class="ten">10</span> stocks</h1><p id="story">Loading prices…</p><p id="sky"></p><p id="stale" hidden></p><button type="button" id="leave" class="glass"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Simple<span> view</span></button></div>
 <div role="tablist" aria-label="Time period" id="tabs" class="glass"><span id="pill"></span></div></header>
@@ -775,7 +775,7 @@ function label3d(where){
 const flat=()=>{if(root.classList.contains('full'))wide(false);city=null;document.body.classList.add('flat')};
 async function build(){
   try{const{createCity}=await import('./city.js');
-    city=createCity($('stage'),S,{pick:s=>{if(touring){next();return}if(s)pick(s);else if(picked){pick(null);city.reset()}},hover:s=>{hover=s},touch:hush,lift:()=>touring?$('tour').offsetHeight:innerWidth<=800&&root.classList.contains('full')&&root.classList.contains('talk')?$('cmd').offsetHeight*.62:0,lite:()=>root.classList.add('lite'),frame:label3d,lost:flat,talk:mouth,tilt:v=>{if(!leaning)$('tilt').querySelector('input').value=v},plane:()=>{if(touring)return;const s=S[Math.floor(Math.random()*S.length)];pick(s)},inset:()=>innerWidth>800&&!root.classList.contains('full')?$('list').offsetWidth+40:0});
+    city=createCity($('stage'),S,{pick:s=>{if(touring){next();return}if(s)pick(s);else if(picked){pick(null);city.reset()}},hover:s=>{hover=s},touch:hush,lift:()=>touring?$('tour').offsetHeight:innerWidth<=800&&root.classList.contains('full')&&root.classList.contains('talk')?$('cmd').offsetHeight*.62:0,lite:()=>root.classList.add('lite'),frame:p=>{if(!root.classList.contains('arriving'))label3d(p)},lost:flat,talk:mouth,tilt:v=>{if(!leaning)$('tilt').querySelector('input').value=v},plane:()=>{if(touring)return;const s=S[Math.floor(Math.random()*S.length)];pick(s)},inset:()=>innerWidth>800&&!root.classList.contains('full')?$('list').offsetWidth+40:0});
     $('stage').classList.add('on');city.weather(IX.c[pi]);city.setTop(leaders);city.period(s=>s.c[pi],peak());if(pos<1)city.heights(s=>change(s,pos));if(playing)city.isLive(true);if(picked&&!picked.mix){city.select(picked);$('hud').hidden=false}
   }catch(e){console.error(e);flat()}
 }
@@ -1036,14 +1036,16 @@ async function enter(quick){
         city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await new Promise(r=>setTimeout(r,1100));city?.hold(6e5)}
         return{all:(S||[]).map(s=>s.c[pi]??0),top:(leaders||[]).map(s=>({t:s.t,c:pct(s.c[pi],s.c[pi]>=100?0:1)}))};
       },
-      reveal(plainly){city?.hold(0);city?.resize();if(plainly)city?.shape(shown);else setTimeout(()=>{city?.shape(shown);fx('rise')},1500)},
-      land(){root.classList.remove('arriving','full');root.classList.add('landed');city?.free(false);city?.resize();requestAnimationFrame(()=>{city?.resize();drawList(true);drawChart();swarm();sketchDraw();dispatchEvent(new Event('scroll'))});if(music.on)music.start();store.set('flown','1');setTimeout(()=>root.classList.remove('landed'),2200)}
+      wake(){city?.hold(0)},
+      reveal(plainly){city?.hold(0);if(plainly)city?.shape(shown);else setTimeout(()=>{city?.shape(shown);fx('rise')},1500)},
+      land(){root.classList.remove('arriving','full');root.classList.add('landed');city?.free(false);city?.resize();// One piece of work per pause, so the picture never stands still.
+        [()=>drawList(true),()=>{drawChart();dispatchEvent(new Event('scroll'))},swarm,sketchDraw].forEach((f,i)=>setTimeout(f,i?500+i*350:30));if(music.on)music.start();store.set('flown','1');setTimeout(()=>root.classList.remove('landed'),2200)}
     });
   }catch(e){console.error('enter',e);$('cut').hidden=$('under').hidden=true;root.classList.remove('plain','arriving','full');await boot();city?.hold(0);city?.free(false);city?.resize()}
   entering=false;awake.off();$('leave').focus({preventScroll:true});
 }
 $('leave').onclick=()=>{if(entering)return;if(touring)endTour();said++;quiet();music.stop();wide(false);city?.hold(1e9);root.classList.add('plain');scrollTo(0,0);landing.back(key)};
-import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'),n=>{audio();fx('charge',n)});
+import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'),n=>{audio();fx('charge',n);awake.on();awake.off()});
   // Fetch the sounds and the 3D code while the person reads, so the scene can start at once.
   const early=()=>import('./cut.js').then(m=>{scene=m;return m.warm()}).catch(()=>{});'requestIdleCallback'in window?requestIdleCallback(early,{timeout:3e3}):setTimeout(early,1500)
 }).catch(e=>{console.error(e);root.classList.remove('plain');boot()});

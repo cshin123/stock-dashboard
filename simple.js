@@ -100,7 +100,7 @@ footer{border-top:1px solid var(--rule);padding-block:18px 40px;font-size:14px;c
 #stats{grid-template-columns:repeat(3,minmax(0,1fr))}#stats div:nth-child(4){border-left:0;padding-left:0}#stats div:nth-child(n+4){border-top:1px solid var(--line)}
 .more{grid-template-columns:minmax(0,1fr);gap:20px}#chart svg{height:230px}.market{padding-top:38px}}
 /* Leaving: every piece comes loose, so nothing may clip it. */
-:host([hidden]){display:none}:host(.out) *{color:#e6f4ff!important;transition:color .6s,background-color .6s}:host(.out) :is([role=tab],#go,input,.track){background-color:rgba(255,255,255,.12)!important}
+:host([hidden]){display:none}:host(.out) *{color:#e6f4ff!important;transition:none!important}:host(.out) .away{visibility:hidden}:host(.out) :is([role=tab],#go,input,.track){background-color:rgba(255,255,255,.12)!important}
 :host(.out){background:none;pointer-events:none;user-select:none;animation:none}:host(.out) .band{background:none}:host(.out) :is(#list,.row,#hits,.name){overflow:visible}:host(.out) .row::before{opacity:0;transition:opacity .4s}:host(.out) #enter{background:none;box-shadow:none;transform:none}#enter b,#enter small{display:block;width:max-content}:host(.out) :is(.row,#list,#stats,#stats div,[role=tab],footer){border-color:transparent}:host(.out) [role=tablist]{background:none;border-color:transparent;overflow:visible;position:relative;top:0}:host(.out) .orb{visibility:hidden}
 :host(.out) #dim{opacity:0}:host(.out) .ghost{color:transparent!important}
 .loose{display:inline-block}.bit{display:inline-block;white-space:pre}
@@ -357,6 +357,7 @@ let kept=[];
 const cut=(e,by)=>{kept.push([e,[...e.childNodes]]);const t=e.textContent;e.replaceChildren(...t.split(by).filter(Boolean).map(w=>el('span','bit',w)));return[...e.children]};
 return{period:()=>key,
   /** Takes the page apart for the scene: the pieces on screen, where the blue light is, and the colours behind it. */
+  spot(){const o=page.querySelector('.orb').getBoundingClientRect();return{x:o.left+o.width/2,y:o.top+o.height/2}},
   leave(){
     stop();const seen=e=>{const b=e.getBoundingClientRect();return b.width&&b.height&&b.bottom>-20&&b.top<innerHeight+20},band=page.querySelector('.band'),css=getComputedStyle(host),o=page.querySelector('.orb').getBoundingClientRect();
     const look={bg:css.backgroundColor,band:getComputedStyle(band).backgroundColor,edge:Math.round(band.getBoundingClientRect().bottom),orb:{x:o.left+o.width/2,y:o.top+o.height/2}};
@@ -365,6 +366,7 @@ return{period:()=>key,
     for(const e of page.querySelectorAll('.band .wrap,main,section,.wrap,footer'))for(const x of e.querySelectorAll(LEAF))if(!pieces.includes(x)&&!pieces.some(p=>p.contains(x)||x.contains(p))&&seen(x))pieces.push(x);
     for(const x of page.querySelectorAll('*')){if(x.closest('style')||![...x.childNodes].some(n=>n.nodeType===3&&n.data.trim())||pieces.some(p=>p.contains(x))||!seen(x))continue;if(pieces.some(p=>x.contains(p)))x.classList.add('ghost');else pieces.push(x)}
     for(const x of pieces)if(getComputedStyle(x).display==='inline')x.classList.add('loose');
+    for(const x of page.querySelectorAll('.market,footer,#stats,.more,#chart'))x.classList.toggle('away',!seen(x));
     host.classList.add('out');return Object.assign(look,{pieces:pieces.slice(0,260)});
   },
   gone(){host.hidden=true},

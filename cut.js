@@ -17,7 +17,7 @@ const load = name => files[name] ??= (async () => {
   const f = await fetch('music/' + name + '.mp3'); if (!f.ok) throw new Error(name + ' ' + f.status);
   return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(await f.arrayBuffer());
 })().catch(e => { delete files[name]; throw e; });
-export const warm = () => Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage'].map(load), import('./three.module.min.js')]);
+export const warm = () => (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage'].map(load), import('./three.module.min.js')]));
 
 /** The sound of one showing. Everything runs through `out`, so a skip can fade it all at once. */
 function deck(ac, { score, voice }) {
@@ -42,10 +42,10 @@ function deck(ac, { score, voice }) {
 
 /* Act one: every piece of the page that is on screen spirals into the middle. */
 function pull(pieces, spark, from) {
-  const X = innerWidth / 2, Y = innerHeight / 2, far = Math.hypot(X, Y);
-  for (const e of pieces) {
-    const b = e.getBoundingClientRect(), x = b.left + b.width / 2 - X, y = b.top + b.height / 2 - Y, r = Math.hypot(x, y), a = Math.atan2(y, x), near = clamp(r / far, 0, 1);
-    const turns = 2.2 + Math.random() * 1.5 + (1 - near) * .8, twist = (Math.random() - .3) * 700, frames = [], N = 26, up = 1.12 + Math.random() * .2;
+  const X = innerWidth / 2, Y = innerHeight / 2, far = Math.hypot(X, Y), boxes = pieces.map(e => e.getBoundingClientRect());
+  for (const [i, e] of pieces.entries()) {
+    const b = boxes[i], x = b.left + b.width / 2 - X, y = b.top + b.height / 2 - Y, r = Math.hypot(x, y), a = Math.atan2(y, x), near = clamp(r / far, 0, 1);
+    const turns = 2.2 + Math.random() * 1.5 + (1 - near) * .8, twist = (Math.random() - .3) * 700, frames = [], N = 18, up = 1.12 + Math.random() * .2;
     for (let i = 0; i <= N; i++) {
       const k = i / N, pullIn = k ** 2.1, d = (r + 46 * Math.sin(Math.min(1, k * 2.4) * Math.PI) * near) * (1 - pullIn), w = a + turns * k ** 1.7;
       frames.push({ transform: `translate(${(Math.cos(w) * d - x).toFixed(1)}px,${(Math.sin(w) * d * (1 - .12 * k) - y).toFixed(1)}px) rotate(${(twist * k ** 1.8).toFixed(1)}deg) scale(${(mix(1, up, Math.sin(Math.min(1, k * 1.8) * Math.PI / 2)) * (1 - k ** 2.6) + .02).toFixed(3)})`, opacity: k > .93 ? 0 : 1 });
@@ -66,6 +66,14 @@ void main(){
   vC=vec4(mix(tint.rgb,vec3(.75,.92,1.),clamp(hot,0.,.8)),gain*(.75+hot)*min(1.,.35+raw/2.4)*smoothstep(.2,1.6,z)*smoothstep(0.,.12,t)*(.82+.18*sin(t*(1.+s*3.)+s*60.)));
 }`, DOT = `varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard; float a=exp(-d*d*4.2)+.35*exp(-d*d*28.); gl_FragColor=vec4(vC.rgb*a*vC.a,1.); }`;
 const RUSH = `attribute vec4 at; uniform float t, speed; varying float vA; void main(){ float z=mod(at.z+t*70.,90.); vec3 p=vec3(at.xy,-90.+z-at.w*speed*9.); vA=speed*smoothstep(0.,30.,z)*(1.-at.w*.95); gl_Position=projectionMatrix*vec4(p,1.); }`;
+
+// The deep blue and the streaks are small pictures, drawn once and only scaled, so a phone has nothing to repaint while they move.
+function backdrop(under) {
+  if (under.querySelector('canvas')) return; const make = (name, w, f) => { const c = document.createElement('canvas'); c.width = c.height = w; c.className = name; f(c.getContext('2d'), w / 2); under.append(c); };
+  make('deep', 512, (c, m) => { const g = c.createRadialGradient(m, m, 0, m, m, m); for (const [a, k] of [[0, '#2f5cff'], [.3, '#1420a8'], [.62, '#070b4a'], [.985, '#060a44'], [1, 'rgba(6,10,68,0)']]) g.addColorStop(a, k); c.fillStyle = g; c.fillRect(0, 0, 2 * m, 2 * m); });
+  make('whirl', 512, (c, m) => { c.translate(m, m); for (let i = 0; i < 18; i++) { const g = c.createRadialGradient(0, 0, 0, 0, 0, m), k = i % 2 ? '130,205,255' : '180,150,255'; g.addColorStop(0, `rgba(${k},.42)`); g.addColorStop(.35, `rgba(${k},.24)`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; const a = i * Math.PI / 9, w = i % 2 ? .045 : .03; for (const s of [1, .55]) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - w * s) * m, Math.sin(a - w * s) * m); c.lineTo(Math.cos(a + w * s) * m, Math.sin(a + w * s) * m); c.fill(); } } });
+}
+const painted = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 /* Acts two to four, drawn with three.js. `draw(t)` paints the moment t seconds after the explosion. */
 export async function galaxy(canvas, { all, top }) {
@@ -143,7 +151,7 @@ const smoothNear = d => soft(2, 12, d);
  * Plays the whole scene over the page. `page` is the simple page, `ac` the audio context, `boot` loads the dashboard behind
  * the black and gives the prices, `reveal` shows its galaxy, and `land` brings in its controls.
  */
-export async function play({ box, under, page, ac, score, voice, quick, boot, reveal, land }) {
+export async function play({ box, under, page, ac, score, voice, quick, boot, wake, reveal, land }) {
   const q = s => box.querySelector(s), spark = q('.spark'), cap = q('.cap'), flash = q('.flash'), canvas = document.createElement('canvas'), sound = deck(ac, { score, voice }), root = document.documentElement;
   let skipped = false, over = false, film = null, beat; const skip = q('.skip'), stop = new Promise(r => { skip.onclick = () => { skipped = true; r(); }; });
   const still = e => e.preventDefault(), keys = e => { if (e.key === 'Escape') { e.preventDefault(); skip.click(); } else if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key) && e.target !== skip) e.preventDefault(); };
@@ -153,8 +161,11 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, re
   const race = p => Promise.race([p, stop]);
   try {
     if (!quick) {
+      // The portal's light bursts over the page first. It runs by itself while the page is taken apart behind it.
+      backdrop(under); const at = page.spot(), burst = q('.burst'); burst.style.left = at.x + 'px'; burst.style.top = at.y + 'px'; box.classList.add('go');
+      burst.animate([{ transform: 'scale(.16)', opacity: .9 }, { transform: 'scale(1.5)', opacity: 1, offset: .22, easing: 'ease-out' }, { transform: 'scale(3.4)', opacity: 0 }], { duration: 1150, easing: 'cubic-bezier(.3,0,.5,1)' }); await painted();
       const look = page.leave(); under.style.setProperty('--page', look.bg); under.style.setProperty('--band', look.band); under.style.setProperty('--edge', look.edge + 'px');
-      void box.offsetWidth; box.classList.add('go'); under.className = 'go'; sound.play('enter'); pull(look.pieces, spark, look.orb);
+      under.className = 'go'; sound.play('enter'); pull(look.pieces, spark, look.orb);
       await race(wait(PULL));
     } else { box.classList.add('go'); under.className = 'go quick'; await wait(350); }
     under.className = 'black'; page.gone(); box.classList.add('dark');
@@ -166,9 +177,9 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, re
     if (film && !skipped) await voyage(market); else { sound.fade(.5); await wait(quick || skipped ? 250 : 0); }
   } finally {
     over = true; beat?.stop(); if (skipped) sound.fade(.6); caption(''); q('.names').replaceChildren(); for (const k of ['wheel', 'touchmove']) removeEventListener(k, still); removeEventListener('keydown', keys, true);
-    canvas.remove(); film?.end(); reveal(skipped || !film || quick); box.classList.add('open'); under.hidden = true; blink(film && !skipped ? 1 : 0, 1500);
+    canvas.remove(); reveal(skipped || !film || quick); box.classList.add('open'); under.hidden = true; blink(film && !skipped ? 1 : 0, 1500);
   }
-  if (film && !skipped) await race(wait((LAND - ARRIVE) * 1000)); land(skipped || quick || !film); box.classList.add('done'); setTimeout(() => { if (over && box.classList.contains('done')) { box.hidden = true; for (const a of spark.getAnimations()) a.cancel(); } }, 1300);
+  if (film && !skipped) await race(wait((LAND - ARRIVE) * 1000)); land(skipped || quick || !film); setTimeout(() => film?.end(), 2600); box.classList.add('done'); setTimeout(() => { if (over && box.classList.contains('done')) { box.hidden = true; for (const a of spark.getAnimations()) a.cancel(); } }, 1300);
 
   function voyage(market) {
     beat?.stop(.12); caption(''); sound.play('voyage', { dips: LINES.slice(1).map(l => [LEAD + l.at, l.say[1] - 1.6]) }); spark.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.1)', offset: .3 }, { transform: 'scale(.04)' }], { duration: LEAD * 1000, easing: 'ease-in', fill: 'forwards' });
@@ -179,7 +190,7 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, re
       const frame = () => {
         if (skipped) return done(); const t = (performance.now() - start) / 1000; if (t >= ARRIVE) return done(); requestAnimationFrame(frame); if (t < 0) return;
         const s = t < 6 ? 0 : t < 12 ? 1 : t < 18 ? 2 : t < HUSH ? 3 : 4;
-        if (s !== shot) { shot = s; if (s === 0) { canvas.hidden = false; box.classList.add('lit'); blink(1, 1700); } else if (s < 4) blink(.4, 420); else { canvas.hidden = true; box.classList.remove('lit'); for (const a of spark.getAnimations()) a.cancel(); spark.animate([{ transform: 'scale(.9)' }, { transform: 'scale(.12)' }], { duration: 360, fill: 'forwards' }); } }
+        if (s !== shot) { shot = s; if (s === 0) { canvas.hidden = false; box.classList.add('lit'); blink(1, 1700); } else if (s < 4) blink(.4, 420); else { wake(); canvas.hidden = true; box.classList.remove('lit'); for (const a of spark.getAnimations()) a.cancel(); spark.animate([{ transform: 'scale(.9)' }, { transform: 'scale(.12)' }], { duration: 360, fill: 'forwards' }); } }
         if (s === 4) return; film.draw(t); const l = LINES.find(l => t >= l.at && t < l.till); caption(l?.text);
         names.forEach((d, i) => { const o = film.suns[i].o.position, n = film.eye.position.distanceTo(o); p.copy(o).project(film.eye); const see = s === 2 && p.z < 1 ? soft(1.1, 2.3, n) * (1 - soft(i === names.length - 1 ? 5.4 : 4.6, i === names.length - 1 ? 7 : 6.4, n)) : 0; d.style.opacity = see.toFixed(2); if (see) d.style.transform = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px) scale(${clamp(3.2 / n, .6, 1.1).toFixed(3)})`; });
       };
