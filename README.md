@@ -1,0 +1,13 @@
+# Stock dashboard
+
+A 3D dashboard of the 10 best performing S&P 500 stocks over 1 day, 1 week, 1 month, 3 months, 6 months or 1 year.
+
+- `index.html`, `chat.js`, `city.js`, `head.js`: the page. `three.module.min.js` is [three.js](https://threejs.org) (MIT license).
+- `music/`, `v/`: background music and the recorded voice.
+- `data.json`: prices, written by `update.py` from Yahoo Finance and Wikipedia's S&P 500 list.
+- `forecast.json`: Wall Street year-end targets with their sources. Updated by hand.
+- `.github/workflows/site.yml`: collects new prices after each US trading day and publishes the site to GitHub Pages.
+
+To run it locally: `python3 update.py data.json`, then `python3 -m http.server` and open http://localhost:8000.
+
+Prices are for information only, not investment advice.

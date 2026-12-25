@@ -1,0 +1,60 @@
+name: Update prices and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # After the US close all year round (20:00 UTC in summer, 21:00 in winter),
+    # with a second try two hours later.
+    - cron: "37 21 * * 1-5"
+    - cron: "37 23 * * 1-5"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    # Free GitHub plans can only publish from a public repository.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Collect prices
+        if: github.event_name != 'push'
+        run: |
+          python3 -I update.py /tmp/data.json
+          # The first line holds the date of the prices. Save only a new trading day.
+          if [ "$(head -1 /tmp/data.json)" != "$(head -1 data.json)" ]; then
+            mv /tmp/data.json data.json
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data.json
+            git commit -m "Update prices"
+            git push
+          fi
+
+      - name: Gather the site
+        run: |
+          mkdir /tmp/site
+          cp -r index.html chat.js city.js head.js three.module.min.js forecast.json data.json music v /tmp/site/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: /tmp/site
+      - id: deploy
+        uses: actions/deploy-pages@v5
