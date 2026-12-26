@@ -139,7 +139,7 @@ export function createCity(host, stocks, on) {
        c += tone*pane*(.05+.34*on)*(.55+.45*up);
        vec3 hero = film*(.22+.75*t) + vec3(1.)*env*.55 + film*rim*.8 + vec3(1.)*(edge*.75+lip*.9) + (film*.5+.5)*vCap*1.1 + film*bit*1.6;
        hero *= 1.-.45*side*far2*(1.-pane); hero += vec3(1.)*pane*on*.35; c = mix(c, hero, vLit.x);
-       vec3 star = vec3(.62,.72,.80)*(.35+.9*t) + vec3(1.)*(env*.5+edge*.9+lip+vCap*1.1+rim*.5+bit); c = mix(c, star, vLit.y);
+       vec3 star = vec3(.62,.72,.80)*(.35+.9*t) + vec3(1.)*(env*.5+edge*.9+lip+vCap*1.1+rim*.5+bit); float lift = (fract(time*.42)*1.5-.25-vY/max(vA,.1))*6.; star = star*.8+vec3(.45,.95,1.25)*exp(-lift*lift)*${calm ? '0.' : '1.9'}; c = mix(c, star, vLit.y);
        c *= 1.-.55*vLit.z*(1.-max(vLit.x*.7,vLit.y)); c += (film*.6+.4)*vHop*.8;
        gl_FragColor = vec4(c*clear(), 1.); }`));
   towers.frustumCulled = false; scene.add(towers);
@@ -249,7 +249,7 @@ export function createCity(host, stocks, on) {
   const beamGeo = new T.CylinderGeometry(.5, .5, 1, 8, 1, true).translate(0, .5, 0), ringGeo = new T.RingGeometry(.84, .92, 6).rotateX(-Math.PI / 2);
   beamGeo.setAttribute('tint', tint); ringGeo.setAttribute('tint', tint);
   const mark = frag => shader({ ...glow, side: T.DoubleSide }, { time }, `attribute vec3 tint; varying vec3 k, q; void main(){ k = tint; q = position; gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }`, `uniform float time; varying vec3 k, q; void main(){ ${frag} }`);
-  const beams = new T.InstancedMesh(beamGeo, mark('float a = pow(1.-q.y,1.8)*(.55+.25*sin(q.y*40.-time*9.)); gl_FragColor = vec4(k*a,1.);'), M);
+  const beams = new T.InstancedMesh(beamGeo, mark('float w = (fract(time*.42)*1.6-.3-q.y)*7., a = pow(1.-q.y,1.8)*(.55+.25*sin(q.y*40.-time*9.))+(1.-q.y)*exp(-w*w)*' + (calm ? '0.' : '.7') + '; gl_FragColor = vec4(k*a,1.);'), M);
   const rings = new T.InstancedMesh(ringGeo, mark('gl_FragColor = vec4(k,1.);'), M);
   for (const m of [beams, rings]) { m.frustumCulled = false; m.renderOrder = 4; scene.add(m); }
 
@@ -288,7 +288,7 @@ export function createCity(host, stocks, on) {
   const index = new Map(stocks.map((s, i) => [s, i])), home = new Map(sectors.flatMap(d => d.list.map(s => [s, d])));
   let top = new Set(), order = [], sel = -1, hover = -1, scale = 1, live = false, born = false, clock = 0, dim = 0, shape = 'city', rank = () => 0, last10 = () => 0, area = null;
   const cam = { th: .62, ph: .56, r: calm ? 90 : 230, x: 0, y: 2, z: 0 }, to = { th: .62, ph: .56, zoom: 1, x: 0, y: 2, z: 0 };
-  let base = 60, W = 1, H = 1, shift = 0, touched = -1e9, spin = 0, free = false, since = -9;
+  let base = 60, W = 1, H = 1, shift = 0, touched = -1e9, drift = 0, spin = 0, free = false, since = -9;
   const off = { x: null, y: 0 }; // where the scene sits in the frame, as a share of its size; it glides when a panel over it grows
 
   function arrange() {
@@ -354,6 +354,8 @@ export function createCity(host, stocks, on) {
   const lift = e => { fingers.delete(e.pointerId); spread = 0; };
   canvas.addEventListener('pointerup', e => { const one = fingers.size === 1; lift(e); if (one && moved <= 5) { if (overPlane(e)) { on.plane(); on.touch(); return; } const i = at(e); on.pick(i < 0 ? null : stocks[i]); on.touch(); } });
   canvas.addEventListener('pointercancel', lift);
+  // A finger that leaves without a word must not hold the view.
+  for (const k of ['touchend', 'touchcancel']) addEventListener(k, e => { if (!e.touches.length) fingers.clear(); }, { passive: true });
   canvas.addEventListener('pointerleave', () => { hover = -1; on.hover(null); });
   canvas.addEventListener('wheel', e => { if (!free && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); to.zoom = clamp(to.zoom * Math.exp(clamp(e.deltaY, -60, 60) * .004), .35, 1.3); touched = performance.now(); }, { passive: false });
 
@@ -423,7 +425,8 @@ export function createCity(host, stocks, on) {
     else if (sel >= 0) { spot(sel, Math.max(now[sel].h * .55, 1)); const q = shape === 'globe' ? .7 : 1; to.x = v.x * q; to.y = mid + (v.y - mid) * q; to.z = v.z * q; }
     else if (area) { to.x = area.x; to.y = 2; to.z = area.z; } else { to.x = 0; to.y = mid; to.z = 0; }
     if (!fingers.size) { to.th += spin * dt; spin *= Math.exp(-dt * 2.6); }
-    if (!calm && !fingers.size && performance.now() - touched > 3500 && !held) to.th += dt * (close || shape !== 'city' ? .1 : .045);
+    // The view never stands still by itself. It waits only for a finger, and eases back in after one.
+    drift += ((!calm && !fingers.size && performance.now() - touched > 1200 && !held ? 1 : 0) - drift) * ease(fingers.size || held ? 9 : 1.6); to.th += dt * drift * (close || shape !== 'city' ? .1 : .045);
     const ramp = calm ? 1 : clamp((clock - since) / .9, .04, 1) ** 1.5, r = base * to.zoom * (held ? FIT.head * (W < 700 ? 1 + clamp((on.lift() / H - .4) * 1.6, 0, .3) : 1.34) : sel >= 0 ? (shape === 'globe' ? .52 : .46) : area ? .56 : FIT[shape]), turn = fingers.size ? ease(22) : ease((held ? 3 : 5) * ramp), kr = ease(3.2 * ramp);
     cam.th += (to.th - cam.th) * turn; cam.ph += (to.ph - cam.ph) * turn;
     const lean = Math.round((to.ph - lowest()) / (1.4 - lowest()) * 100); if (lean !== leant) { leant = lean; on.tilt(lean); }
@@ -456,7 +459,7 @@ export function createCity(host, stocks, on) {
   let still = 0;
   const tick = t => { raf = requestAnimationFrame(tick); if (performance.now() < still && !fingers.size) { last = 0; return; } const dt = Math.min(.05, (t - last) / 1000 || .016); if (last) pace(t - last); last = t; frame(dt); };
   const run = () => { const go = primed && seen && !document.hidden; if (go && !raf) { last = 0; raf = requestAnimationFrame(tick); } else if (!go && raf) { cancelAnimationFrame(raf); raf = 0; } };
-  new IntersectionObserver(e => { seen = e[0].isIntersecting; run(); }).observe(host);
+  new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; run(); }).observe(host);
   document.addEventListener('visibilitychange', run);
   new ResizeObserver(size).observe(host); size();
   // The shaders compile beside the page; the first picture is drawn when they are ready.
@@ -495,7 +498,7 @@ export function createCity(host, stocks, on) {
     /** 'city', 'peak' (one ranked mountain), 'globe', 'galaxy' or 'head' (a talking hologram). */
     async shape(k) { want = k; if (k === 'head' && !skull) try { await (loading ??= sculpt()); } catch (e) { console.error(e); loading = null; return; } if (k !== want || k === shape) return; const calmly = k === 'head' || shape === 'head'; shape = k; area = null; since = clock; if (!calm) warp.value = calmly ? 0 : .55; spin = 0; arrange(); heights(last10); to.ph = tilt(k); if (k === 'head') to.th = Math.round(cam.th / (2 * Math.PI)) * 2 * Math.PI; to.zoom = 1; touched = performance.now() - 2500; if (sel >= 0) face(stocks[sel]); },
     resize: size, heights, isLive(b) { live = b; }, setTop(list) { order = list; top = new Set(list); },
-    select(s) { const was = sel; sel = s ? index.get(s) : -1; area = null; if (shape === 'head') arrange(); if (s) { face(s); if (was !== sel) wave(sel); } touched = performance.now(); },
+    select(s) { const was = sel; sel = s ? index.get(s) : -1; area = null; if (shape === 'head') arrange(); if (s) { face(s); if (was !== sel) wave(sel); } touched = shape === 'head' ? performance.now() : -1e9; },
     sector(name) { sel = -1; if (shape === 'head') return; area = sectors.find(d => d.name === name) || null; to.ph = .6; to.zoom = 1; },
     reset() { area = null; to.th = .62 + Math.round((cam.th - .62) / (2 * Math.PI)) * 2 * Math.PI; to.ph = tilt(shape); if (shape === 'head') to.th = Math.round(cam.th / (2 * Math.PI)) * 2 * Math.PI; to.zoom = 1; },
     /** Space follows the index: red light when it is down, a storm when it is down a lot. */
