@@ -269,8 +269,11 @@ export function createCity(host, stocks, on) {
     vec3 s = vec3(texture2D(a,u+k).r, texture2D(a,u).g, texture2D(a,u-k).b); s += texture2D(b,u).rgb*.75 + texture2D(c,u).rgb*.95; s = 1.-exp(-s*1.28); s *= 1.-dot(u-.5,u-.5)*.55;
     s += (fract(sin(dot(u*vec2(913.1,717.7)+fract(time), vec2(12.99,78.23)))*43758.5)-.5)*.018; gl_FragColor = vec4(s, 1.); }`);
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(quadScene, quadCam); };
+  // Without the glow, the scene still goes through the same target and the same last pass. Drawing it straight to the screen would
+  // make every shader compile again in one frame, and a phone stands still for that.
+  const dark = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); dark.needsUpdate = true;
   function draw() {
-    if (!LEVEL[level].bloom) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+    if (!LEVEL[level].bloom) { renderer.setRenderTarget(full); renderer.render(scene, camera); join.uniforms.a.value = full.texture; join.uniforms.b.value = join.uniforms.c.value = dark; join.uniforms.split.value = 0; pass(join, null); return; }
     renderer.setRenderTarget(full); renderer.render(scene, camera);
     pick.uniforms.a.value = full.texture; pass(pick, t1);
     const soften = (a, b, n) => { for (let i = 0; i < n; i++) { blur.uniforms.a.value = a.texture; blur.uniforms.d.value.set((1 + i) / a.width, 0); pass(blur, b); blur.uniforms.a.value = b.texture; blur.uniforms.d.value.set(0, (1 + i) / a.height); pass(blur, a); } };
@@ -438,11 +441,14 @@ export function createCity(host, stocks, on) {
   }
 
   // Step down only when it is clearly slow (under about 26 frames a second), and never because of loading or a phone's 30 fps battery mode.
-  let slow = 0, count = 0;
+  // A phone that is far behind (under about 14 frames a second) is helped after six frames, or it would drag for many seconds first.
+  let slow = 0, count = 0, before = 0, six = [], fit = false;
+  const lower = n => { if (level >= LEVEL.length - 1) return; level = Math.min(LEVEL.length - 1, level + n); size(); if (level > 1) on.lite(); };
   function pace(ms) {
-    if (ms > 250 || clock < 4) return; slow += ms; if (++count < 60) return;
-    const mean = slow / count; slow = count = 0;
-    if (mean > 38 && level < LEVEL.length - 1) { level++; size(); if (level > 1) on.lite(); }
+    const alone = ms > 250 && before < 120; before = ms; if (alone) return; ms = Math.min(ms, 400);
+    six.push(ms); if (six.length >= 6) { const m = six.reduce((a, b) => a + b) / six.length; six = []; if (m > 70) { slow = count = 0; fit = level >= LEVEL.length - 1; lower(m > 130 ? 2 : 1); return; } fit = true; }
+    if (clock < 4) return; slow += ms; if (++count < 60) return;
+    const mean = slow / count; slow = count = 0; if (mean > 38) lower(1);
   }
 
   let raf = 0, last = 0, seen = true, primed = false;
@@ -497,6 +503,8 @@ export function createCity(host, stocks, on) {
     /** Full screen: one finger turns and tilts, nothing scrolls. */
     // How far the view is tilted, from 0 (level) to 1 (from above).
     tilt(f) { to.ph = lowest() + clamp(f, 0, 1) * (1.4 - lowest()); spin = 0; touched = performance.now(); },
+    /** True once the picture runs well enough, or cannot be made any lighter. */
+    get fit() { return fit; },
     hold(ms) { still = performance.now() + ms; },
     free(b) { free = b; canvas.style.touchAction = b ? 'none' : 'pan-y'; },
   };

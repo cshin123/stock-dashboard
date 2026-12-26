@@ -62,7 +62,7 @@ void main(){
   float an=disc.y+t*(.07+.05/(1.+disc.x*.3)); vec3 home=vec3(cos(an)*disc.x,disc.z,sin(an)*disc.x);
   float q=t*.22, c=cos(q), d=sin(q); vec3 v=dir.xyz*(3.+50.*pow(s,.7))*out1; v=vec3(c*v.x-d*v.z,v.y,d*v.x+c*v.z);
   vec4 m=modelViewMatrix*vec4(mix(v,home,g),1.); gl_Position=projectionMatrix*m; float z=max(.05,-m.z), raw=tint.w*big*px*260./z;
-  gl_PointSize=clamp(raw,1.6,px*30.); float hot=exp(-t*1.1)*2.2;
+  gl_PointSize=clamp(raw,1.6,px*15.); float hot=exp(-t*1.1)*2.2;
   vC=vec4(mix(tint.rgb,vec3(.75,.92,1.),clamp(hot,0.,.8)),gain*(.75+hot)*min(1.,.35+raw/2.4)*smoothstep(.2,1.6,z)*smoothstep(0.,.12,t)*(.82+.18*sin(t*(1.+s*3.)+s*60.)));
 }`, DOT = `varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard; float a=exp(-d*d*4.2)+.35*exp(-d*d*28.); gl_FragColor=vec4(vC.rgb*a*vC.a,1.); }`;
 const RUSH = `attribute vec4 at; uniform float t, speed; varying float vA; void main(){ float z=mod(at.z+t*70.,90.); vec3 p=vec3(at.xy,-90.+z-at.w*speed*9.); vA=speed*smoothstep(0.,30.,z)*(1.-at.w*.95); gl_Position=projectionMatrix*vec4(p,1.); }`;
@@ -85,7 +85,7 @@ const prepare = () => made ??= galaxy(document.createElement('canvas')).catch(e 
 async function galaxy(canvas) {
   const T = await import('./three.module.min.js'), small = Math.min(innerWidth, innerHeight) < 700, tall = innerWidth < innerHeight, N = small ? 60e3 : 110e3;
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.setClearColor(0x000103, 1); renderer.outputColorSpace = T.LinearSRGBColorSpace;
-  let ratio = Math.min(devicePixelRatio, small ? 1.75 : 1.5); const scene = new T.Scene(), eye = new T.PerspectiveCamera(50, 1, .05, 600), px = { value: 1 }, time = { value: 0 };
+  let ratio = Math.min(devicePixelRatio, small ? 1.4 : 1.5); const scene = new T.Scene(), eye = new T.PerspectiveCamera(50, 1, .05, 600), px = { value: 1 }, time = { value: 0 };
   const rnd = Math.random, bell = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2, col = new T.Color(), A = T.AdditiveBlending;
   const place = () => { const core = rnd() < .15, r = core ? Math.abs(bell()) * 5.5 : (2.2 + 27 * rnd() ** .82) * (1 + .16 * bell()), arm = Math.floor(rnd() * 4) * Math.PI / 2 + (rnd() < .22 ? 1.1 * bell() * 2 : 0); return [r, core ? rnd() * 6.283 : arm - 2.15 * Math.log(1 + r * .42) + bell() * (.62 + 1.1 / (1 + r * .35)), bell() * (core ? 2.4 * Math.exp(-r * .28) : .55 + r * .018)]; };
   const cloud = async (n, colour, size, uniforms) => {
@@ -131,7 +131,7 @@ async function galaxy(canvas) {
   size(); const later = () => { stale = true; }; addEventListener('resize', later);
   const look = new T.Vector3(), back = tall ? 1.5 : 1; let slow = 0, prev = 0, stale = false;
   const film = {
-    canvas, tall, suns, eye,
+    canvas, tall, suns, eye, lost: false,
     /** Puts today's market into it: a colour for each company's star. */
     dress(all) { const a = five.tints.value; for (let i = 0; i < 500; i++) { if ((all[i] ?? 0) < 0) col.setHSL(.95, .95, .68); else col.setHSL(.53, 1, .75); col.convertLinearToSRGB(); a.setXYZ(i, col.r, col.g, col.b); } a.needsUpdate = true; slow = prev = 0; stale = true; },
     draw(t) {
@@ -153,10 +153,12 @@ async function galaxy(canvas) {
       const lit = soft(11.6, 12.4, t) * (1 - soft(18, 18.4, t) * .4); suns.forEach(({ o, size: z }, i) => { const p = 1 + .1 * Math.sin(t * 5 + i * 2), n = eye.position.distanceTo(o.position); o.material.opacity = lit * soft(.5, 1.6, n); o.scale.set(z * p, z * p, 1); });
       renderer.render(scene, eye);
       // If the frames come slowly, draw fewer pixels rather than drop frames.
-      const now = performance.now(); if (prev && now - prev < 400) { slow = mix(slow || 16, now - prev, .08); if (slow > 27 && ratio > .8) { ratio = Math.max(.8, ratio * .8); slow = 16; stale = true; } } prev = now;
+      const now = performance.now(); if (prev && now - prev < 3000) { slow = mix(slow || 16, Math.min(now - prev, 200), .08); if (slow > 27 && ratio > .8) { ratio = Math.max(.8, ratio * .8); slow = 16; stale = true; } } prev = now;
     },
     end() { removeEventListener('resize', later); scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
   };
+  // If the phone takes the graphics away, the scene moves on instead of standing still.
+  canvas.addEventListener('webglcontextlost', () => { film.lost = true; });
   // Hand everything to the graphics chip now, one piece at a time, and let the shaders compile beside the page.
   for (const map of [fog, flare, ring, veil.material.map]) { renderer.initTexture(map); renderer.getContext().flush(); await turn(); }
   await Promise.race([renderer.compileAsync(scene, eye), wait(6000)]); for (const t of [.02, 8, 14, 21]) { await turn(); film.draw(t); renderer.getContext().flush(); prev = 0; }
@@ -205,11 +207,11 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
     if (names.length) names.at(-1).className = 'first'; const p = film.eye.position.clone(); let shot = -1;
     return new Promise(done => {
       const frame = () => {
-        if (skipped) return done(); const t = (performance.now() - start) / 1000; if (t >= ARRIVE) return done(); requestAnimationFrame(frame); if (t < 0) return;
+        if (skipped) return done(); if (film.lost) { sound.fade(1.5); return done(); } const t = (performance.now() - start) / 1000; if (t >= ARRIVE) return done(); requestAnimationFrame(frame); if (t < 0) return;
         const s = t < 6 ? 0 : t < 12 ? 1 : t < 18 ? 2 : t < HUSH ? 3 : 4;
         if (s !== shot) { shot = s; if (s === 0) { canvas.hidden = false; box.classList.add('lit'); blink(1, 1700); } else if (s < 4) blink(.4, 420); else { wake(); canvas.hidden = true; box.classList.remove('lit'); for (const a of spark.getAnimations()) a.cancel(); spark.animate([{ transform: 'scale(.9)' }, { transform: 'scale(.12)' }], { duration: 360, fill: 'forwards' }); } }
         if (s === 4) return; film.draw(t); const l = LINES.find(l => t >= l.at && t < l.till); caption(l?.text);
-        names.forEach((d, i) => { const o = film.suns[i].o.position, n = film.eye.position.distanceTo(o); p.copy(o).project(film.eye); const see = s === 2 && p.z < 1 ? soft(1.1, 2.3, n) * (1 - soft(i === names.length - 1 ? 5.4 : 4.6, i === names.length - 1 ? 7 : 6.4, n)) : 0; d.style.opacity = see.toFixed(2); if (see) d.style.transform = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px) scale(${clamp(3.2 / n, .6, 1.1).toFixed(3)})`; });
+        names.forEach((d, i) => { const o = film.suns[i].o.position, n = film.eye.position.distanceTo(o); p.copy(o).project(film.eye); const see = s === 2 && p.z < 1 ? soft(1.1, 2.3, n) * (1 - soft(i === names.length - 1 ? 5.4 : 4.6, i === names.length - 1 ? 7 : 6.4, n)) : 0; if (see || d.style.opacity !== '0') d.style.opacity = see ? see.toFixed(2) : '0'; if (see) d.style.transform = `translate(${((p.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - p.y) / 2 * innerHeight).toFixed(1)}px) scale(${clamp(3.2 / n, .6, 1.1).toFixed(3)})`; });
       };
       requestAnimationFrame(frame);
     });

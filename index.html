@@ -246,7 +246,7 @@ html:not(.plain,.full,.touring,.typing,.arriving) body::after{content:"";positio
 #cut .bar{position:absolute;left:0;right:0;top:0;height:clamp(58px,10vh,104px);background:#000;transform:translateY(-101%);transition:transform 1.1s cubic-bezier(.6,0,.2,1)}#cut .low{top:auto;bottom:0;transform:translateY(101%)}#cut.go:not(.quick,.done) .bar{transform:none}
 #cut .cap{position:absolute;left:20px;right:20px;bottom:calc(clamp(58px,10vh,104px) + 26px);text-align:center;font:400 clamp(15px,1.7vw,24px)/1.5 var(--head);letter-spacing:.02em;text-wrap:balance;text-shadow:0 0 22px #1f6dff,0 1px 6px #000;opacity:0;transition:opacity .5s,letter-spacing 3.5s ease-out}#cut .cap.on{opacity:1;letter-spacing:.09em}
 #cut .skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc((clamp(58px,10vh,104px) - 44px)/2);min-width:76px;min-height:44px;border:1px solid rgba(160,215,255,.4);border-radius:9px;background:rgba(0,3,10,.6);color:#d4ebfb;transition:opacity .4s}#cut.open .skip{opacity:0;pointer-events:none}#cut.open{pointer-events:none}
-#cut .names div{position:absolute;left:0;top:0;opacity:0;display:grid;width:max-content;margin:34px 0 0 -30px;line-height:1.2;transform-origin:30px -20px;text-shadow:0 0 12px #000,0 0 4px #000}.names .r{font-size:15px;color:#ffd591}.names .r::before{content:"No. "}.names .t{font:400 30px/1.2 var(--head)}.names .c{font-size:23px;font-weight:600;color:#8eecff}.names .first .t{font-size:42px;color:#ffe2a8}
+#cut .names div{will-change:transform,opacity;position:absolute;left:0;top:0;opacity:0;display:grid;width:max-content;margin:34px 0 0 -30px;line-height:1.2;transform-origin:30px -20px;text-shadow:0 0 12px #000,0 0 4px #000}.names .r{font-size:15px;color:#ffd591}.names .r::before{content:"No. "}.names .t{font:400 30px/1.2 var(--head)}.names .c{font-size:23px;font-weight:600;color:#8eecff}.names .first .t{font-size:42px;color:#ffe2a8}
 /* Arrival: the galaxy fills the screen alone, then the controls come in one after another. */
 :is(.top,#bar,#list,#deck,#cmd,#hint,.play,#dock){transition:opacity .9s,translate .9s cubic-bezier(.2,.7,.2,1)}.arriving :is(.top,#bar,#list,#deck,#cmd,#hint,.play,#dock,#tags,#hud){opacity:0!important;pointer-events:none;translate:0 26px;transition:none}
 .landed #bar{transition-delay:.25s}.landed :is(#list,#deck){transition-delay:.45s}.landed :is(#cmd,.play,#hint,#dock){transition-delay:.7s}.arriving,.arriving body{overflow:hidden}
@@ -316,8 +316,10 @@ const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
 const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
 const add=(p,t,a,s)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(s!=null)e.textContent=s;p.append(e);return e};
 const day=(s,o)=>new Date(s+'T12:00').toLocaleDateString('en-US',o||{month:'short',day:'numeric',year:'numeric'});
-const usd=(n,d=2)=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d});
-const pct=(n,d=2)=>{const s=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return(+s.replace(/,/g,'')===0?'':n>0?'+':'−')+s+'%'};
+// The formatters are kept: making one is slow, and the labels in the 3D view ask for them on every frame.
+const forms={},form=(d,money)=>forms[(money?'$':'')+d]??=new Intl.NumberFormat('en-US',{...(money?{style:'currency',currency:'USD'}:{}),minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(n,d=2)=>form(d,true).format(n);
+const pct=(n,d=2)=>{const s=form(d).format(Math.abs(n));return(+s.replace(/,/g,'')===0?'':n>0?'+':'−')+s+'%'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)');
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
@@ -1054,7 +1056,7 @@ async function enter(quick){
       async boot(){
         root.classList.remove('plain','landed');root.classList.add('arriving','full');scrollTo(0,0);await boot();
         if(again){city?.hold(0);city?.resize();if(landing.period()!==key){picked=null;show(landing.period())}else drawList(true)}
-        city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await city?.ready;await new Promise(r=>setTimeout(r,1100));city?.hold(6e5)}
+        city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await city?.ready;/* In the dark, a slow phone finds the picture quality it can keep up with. */for(let i=0;i<26&&(i<11||city&&!city.fit);i++)await new Promise(r=>setTimeout(r,100));city?.hold(6e5)}
         return{all:(S||[]).map(s=>s.c[pi]??0),top:(leaders||[]).map(s=>({t:s.t,c:pct(s.c[pi],s.c[pi]>=100?0:1)}))};
       },
       wake(){city?.hold(0)},
