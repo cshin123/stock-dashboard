@@ -17,7 +17,17 @@ const load = name => files[name] ??= (async () => {
   const f = await fetch('music/' + name + '.mp3'); if (!f.ok) throw new Error(name + ' ' + f.status);
   return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(await f.arrayBuffer());
 })().catch(e => { delete files[name]; throw e; });
-export const warm = () => { const sounds = (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage'].map(load), import('./three.module.min.js')])); sounds.then(prepare).catch(() => {}); return sounds; };
+export const warm = () => { const sounds = (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage', 'rise'].map(load), ...(filmed() ? [reel()] : [import('./three.module.min.js')])])); sounds.then(() => filmed() ? null : prepare()).catch(() => {}); return sounds; };
+
+/* On an upright screen the flight is a rendered film. Second 4 of the film is the music's big hit, so film time minus HIT is scene time.
+   "flight.json" says where each sun stands in every picture, so today's names can be drawn on top of it. */
+const HIT = 4, tallScreen = () => innerWidth / innerHeight < .8;
+let noFilm = false, reelReady = null; const filmed = () => !noFilm && tallScreen() && !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
+const reel = () => reelReady ??= (async () => {
+  const [f, track] = await Promise.all([fetch('film/flight.mp4'), fetch('film/flight.json').then(r => r.json())]); if (!f.ok) throw new Error('film ' + f.status);
+  const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true');
+  v.src = URL.createObjectURL(new Blob([await f.arrayBuffer()], { type: 'video/mp4' })); await new Promise((yes, no) => { v.oncanplay = yes; v.onerror = () => no(new Error('film cannot play')); v.load(); }); return { v, track };
+})().catch(e => { noFilm = true; reelReady = null; throw e; });
 
 /** The sound of one showing. Everything runs through `out`, so a skip can fade it all at once. */
 function deck(ac, { score, voice }) {
@@ -172,12 +182,12 @@ const smoothNear = d => soft(2, 12, d);
  */
 export async function play({ box, under, page, ac, score, voice, quick, boot, wake, reveal, land }) {
   const q = s => box.querySelector(s), spark = q('.spark'), cap = q('.cap'), flash = q('.flash'), sound = deck(ac, { score, voice }), root = document.documentElement;
-  let skipped = false, over = false, film = null, canvas, beat; const skip = q('.skip'), stop = new Promise(r => { skip.onclick = () => { skipped = true; r(); }; });
+  let skipped = false, over = false, film = null, canvas, beat, beatAt = 0; const skip = q('.skip'), stop = new Promise(r => { skip.onclick = () => { skipped = true; r(); }; });
   const still = e => e.preventDefault(), keys = e => { if (e.key === 'Escape') { e.preventDefault(); skip.click(); } else if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key) && e.target !== skip) e.preventDefault(); };
   for (const k of ['wheel', 'touchmove']) addEventListener(k, still, { passive: false }); addEventListener('keydown', keys, true);
   const caption = text => { cap.classList.toggle('on', !!text); if (text) cap.textContent = text; }, blink = (a, ms) => flash.animate([{ opacity: a }, { opacity: 0 }], { duration: ms, easing: 'ease-out' });
   box.hidden = under.hidden = false; box.className = quick ? 'quick' : ''; q('.names').replaceChildren(); q('.film')?.remove(); busy = true; hurry = false; skip.focus({ preventScroll: true });
-  const race = p => Promise.race([p, stop]);
+  let tape = null; const race = p => Promise.race([p, stop]);
   try {
     if (!quick) {
       // The portal's light bursts over the page first. It runs by itself while the page is taken apart behind it.
@@ -189,16 +199,54 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
     } else { box.classList.add('go'); under.className = 'go quick'; await wait(350); }
     busy = false; hurry = !quick && !skipped; under.className = 'black'; page.gone(); box.classList.add('dark');
     // Black, with one blue light and a heartbeat, for as long as loading takes.
-    const began = performance.now(); let hello; if (!quick && !skipped) { beat = sound.play('beat', { on: .5, loop: 1.5, gain: .9 }); hello = setTimeout(() => { if (skipped) return; caption('Welcome'); sound.play('welcome', { from: LINES[0].say[0], len: LINES[0].say[1], gain: 1.7 }); setTimeout(() => { if (!film) caption(''); }, 2300); }, 900); }
+    const began = performance.now(); let hello; if (!quick && !skipped) { beat = sound.play('beat', { on: .5, loop: 1.5, gain: .9 }); beatAt = performance.now() + 500; hello = setTimeout(() => { if (skipped) return; caption('Welcome'); sound.play('welcome', { from: LINES[0].say[0], len: LINES[0].say[1], gain: 1.7 }); setTimeout(() => { if (!film || film.v) caption(''); }, 2300); }, 900); }
     await wait(60); const market = await boot();
-    if (!quick && !skipped) try { film = await race(prepare()); if (film && film.tall !== innerWidth < innerHeight) { film.end(); made = null; film = await race(prepare()); } if (film) { canvas = film.canvas; canvas.className = 'film'; canvas.hidden = true; box.prepend(canvas); film.dress(market.all); film.draw(.02); } } catch (e) { console.error('scene', e); film = null; made = null; }
-    if (film) await race(Promise.all([load('voyage').catch(() => {}), wait(3400 - (performance.now() - began))])); clearTimeout(hello);
-    if (film && !skipped) await voyage(market); else { sound.fade(.5); await wait(quick || skipped ? 250 : 0); }
+    if (!quick && !skipped && filmed()) { try { tape = await race(Promise.race([reel(), wait(14000)])); } catch (e) { console.error('film', e); } hurry = true; }
+    if (tape && !skipped) { film = tape; canvas = tape.v; canvas.className = 'film'; canvas.hidden = true; canvas.currentTime = 0; box.prepend(canvas); }
+    else if (!quick && !skipped) try { film = await race(prepare()); if (film && film.tall !== innerWidth < innerHeight) { film.end(); made = null; film = await race(prepare()); } if (film) { canvas = film.canvas; canvas.className = 'film'; canvas.hidden = true; box.prepend(canvas); film.dress(market.all); film.draw(.02); } } catch (e) { console.error('scene', e); film = null; made = null; }
+    if (film) await race(Promise.all([load('voyage').catch(() => {}), wait((tape ? 3000 : 3400) - (performance.now() - began))])); clearTimeout(hello);
+    if (tape && !skipped) await screen(market, tape); else if (film && !skipped) await voyage(market); else { sound.fade(.5); await wait(quick || skipped ? 250 : 0); }
   } finally {
     over = true; beat?.stop(); if (skipped) sound.fade(.6); caption(''); q('.names').replaceChildren(); for (const k of ['wheel', 'touchmove']) removeEventListener(k, still); removeEventListener('keydown', keys, true);
     busy = hurry = false; canvas?.remove(); reveal(skipped || !film || quick); box.classList.add('open'); under.hidden = true; blink(film && !skipped ? 1 : 0, 1500);
   }
-  if (film && !skipped) await race(wait((LAND - ARRIVE) * 1000)); land(skipped || quick || !film); setTimeout(() => { made?.then(f => f.end()).catch(() => {}); made = null; }, 2600); box.classList.add('done'); setTimeout(() => { if (over && box.classList.contains('done')) { box.hidden = true; for (const a of spark.getAnimations()) a.cancel(); } }, 1300);
+  if (film && !skipped) await race(wait((LAND - ARRIVE) * 1000)); land(skipped || quick || !film); setTimeout(() => { made?.then(f => f.end()).catch(() => {}); made = null; if (tape) { tape.v.pause(); tape.v.currentTime = 0; } }, 2600); box.classList.add('done'); setTimeout(() => { if (over && box.classList.contains('done')) { box.hidden = true; for (const a of spark.getAnimations()) a.cancel(); } }, 1300);
+
+  /* The rendered film, with the voice, the captions and today's top 10 laid over it. */
+  async function screen(market, { v, track }) {
+    // The portal wakes on a heartbeat, so the last beat falls exactly on the hit.
+    const top = [...market.top].slice(0, 10).reverse(), step = 1500, gap = beatAt ? (step - (performance.now() + 120 + (HIT - 1.5) * 1000 - beatAt) % step) % step : 0; await race(wait(gap)); if (skipped) return;
+    caption(''); let live = await Promise.race([v.play().then(() => true, () => false), wait(2500).then(() => false)]); if (!live) { noFilm = true; canvas.remove(); sound.fade(.5); film = null; return; }
+    const names = top.map((m, i) => { const d = document.createElement('div'); for (const [c, x] of [['r', market.top.indexOf(m) + 1], ['t', m.t], ['c', m.c]]) { const e = document.createElement(c === 't' ? 'b' : 'span'); e.className = c; e.textContent = x; d.append(e); } if (i === top.length - 1) d.className = 'first'; q('.names').append(d); return d; });
+    const from = 10 - names.length, zero = performance.now() - v.currentTime * 1000, on = s => Math.max(0, s + HIT - (performance.now() - zero) / 1000);
+    sound.play('rise', { on: on(-HIT), gain: .8 }); sound.play('voyage', { on: on(-LEAD), dips: LINES.slice(1).map(l => [LEAD + l.at, l.say[1] - 1.6]) }); for (const l of LINES.slice(1)) sound.play('welcome', { on: on(l.at), from: l.say[0], len: l.say[1], gain: 1.7 });
+    canvas.hidden = false; canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); spark.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.04)', opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
+    let dark = false, hit = false, stuck = 0, seen = -1; const len = HIT + HUSH;
+    const place = at => {
+      // The film covers the screen, so its edges may be cut off: put each name where its sun really is.
+      const W = innerWidth, H = innerHeight, k = Math.max(W / track.w, H / track.h), ox = (W - track.w * k) / 2, oy = (H - track.h * k) / 2, f = at * track.fps, a = Math.floor(f), u = f - a;
+      names.forEach((d, i) => {
+        const T = track.suns[i + from], A = T[a - track.from], B = T[a + 1 - track.from] ?? A; let see = 0;
+        if (A && B) { const [x, y, r, n] = A.map((z, j) => mix(z, B[j], u)), last = i === names.length - 1, X = ox + x * track.w * k, Y = oy + y * track.h * k, rad = r * track.w * k, w = d.offsetWidth, h = d.offsetHeight, up = !last && track.up[i + from];
+          see = soft(last ? 9.5 : 7.4, last ? 7.5 : 6, n) * soft(last ? 2.2 : .95, last ? 2.7 : 1.35, n);
+          if (see) { const z = clamp(4.4 / n, .8, 1.15), px = clamp(X - w * z / 2, 14, W - w * z - 14), py = clamp(up ? Y - rad - h * z - 12 : Y + rad + 22, H * .12, H * .8 - h * z); d.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) scale(${z.toFixed(3)})`; } }
+        const o = see ? see.toFixed(2) : '0'; if (d.style.opacity !== o) d.style.opacity = o;
+      });
+    };
+    await new Promise(done => {
+      const now = () => v.currentTime, tick = () => {
+        if (skipped || v.error) return done(); const at = now(), t = at - HIT, clock = (performance.now() - zero) / 1000;
+        // Keep the picture on the music: nudge its speed, and give up on it if it stands still.
+        const off = clock - at; v.playbackRate = Math.abs(off) > .05 ? clamp(1 + off * .5, .9, 1.12) : 1; if (at !== seen) { seen = at; stuck = performance.now(); } else if (performance.now() - stuck > 3000 && !v.ended) return done();
+        if (!hit && t >= -.05) { hit = true; beat?.stop(.12); box.classList.add('lit'); }
+        if (!dark && (t >= HUSH || clock >= len + .4 || v.ended)) { dark = true; wake(); canvas.hidden = true; box.classList.remove('lit'); for (const a of spark.getAnimations()) a.cancel(); spark.animate([{ transform: 'scale(.9)' }, { transform: 'scale(.12)' }], { duration: 360, fill: 'forwards' }); }
+        if (clock >= HIT + ARRIVE) return done();
+        if (!dark) { const l = LINES.find(l => t >= l.at && t < l.till); caption(l?.text); place(at); } else { caption(''); for (const d of names) d.style.opacity = '0'; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
 
   function voyage(market) {
     beat?.stop(.12); caption(''); sound.play('voyage', { dips: LINES.slice(1).map(l => [LEAD + l.at, l.say[1] - 1.6]) }); spark.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.1)', offset: .3 }, { transform: 'scale(.04)' }], { duration: LEAD * 1000, easing: 'ease-in', fill: 'forwards' });
