@@ -56,10 +56,10 @@ precision highp float; in vec2 v; uniform sampler2D film, glass; uniform float g
 
 let kit = null;
 /** Fetches the film and the motion of the pieces ahead of time. */
-export const load = () => kit ??= (async () => {
+export const load = grab => kit ??= (async () => {
   const get = async (u, how) => { const r = await fetch('film/' + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[how](); };
-  const [shape, bytes] = await Promise.all([get('glass.json', 'json'), get('open.mp4', 'arrayBuffer')]);
-  const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true'); v.src = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  const [shape, film] = await Promise.all([get('glass.json', 'json'), grab('open')]);
+  const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true'); v.src = URL.createObjectURL(film);
   await new Promise((yes, no) => { v.oncanplay = yes; v.onerror = () => no(new Error('opening cannot play')); v.load(); });
   // Everything is drawn once while the page is being read, so the third tap costs nothing.
   const s = stage(shape, new Float32Array(Uint8Array.from(atob(shape.moves), c => c.charCodeAt(0)).buffer)), blank = document.createElement('canvas'); blank.width = FW; blank.height = FH; blank.getContext('2d'); s.dress(blank, [0, 0, 0]); s.draw(v, 0); return api.ready = { v, ...s };

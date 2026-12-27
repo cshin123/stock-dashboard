@@ -1068,7 +1068,7 @@ async function enter(quick){
   entering=false;awake.off();$('leave').focus({preventScroll:true});
 }
 $('leave').onclick=()=>{if(entering)return;menu.open(false);if(touring)endTour();said++;quiet();music.stop();wide(false);city?.hold(1e9);root.classList.add('plain');scrollTo(0,0);landing.back(key);setTimeout(()=>{if(root.classList.contains('plain')&&!entering)scene?.warm()},1500)};
-import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'),n=>{audio();fx('charge',n);awake.on();awake.off()});
+import('./simple.js').then(({createSimple})=>{landing=createSimple($('simple'),prices,enter,()=>store.get('flown'),n=>{audio();fx('charge',n);awake.on();awake.off()},async say=>{scene??=await import('./cut.js');if(!calm.matches)await scene.ready(say)});
   // Fetch the sounds and the 3D code while the person reads, so the scene can start at once.
   const early=()=>import('./cut.js').then(m=>{scene=m;return m.warm()}).catch(()=>{});'requestIdleCallback'in window?requestIdleCallback(early,{timeout:3e3}):setTimeout(early,1500)
 }).catch(e=>{console.error(e);root.classList.remove('plain');boot()});

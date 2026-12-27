@@ -53,6 +53,10 @@ jobs:
           cp -r index.html simple.js portal.js cut.js glass.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v /tmp/site/
           # Browsers keep files for 10 minutes. A new address for each version makes them load the page's scripts together.
           sed -i -E -e "s#'\./(simple|portal|cut|glass|chat|city|head)\.js'#'./\1.js?v=${GITHUB_SHA::8}'#g" -e "s#href=\"(simple|portal)\.js\"#href=\"\1.js?v=${GITHUB_SHA::8}\"#g" /tmp/site/{index.html,simple.js,portal.js,cut.js,glass.js,chat.js,city.js,head.js}
+          # Phones can reopen a saved copy of the page. fresh.js compares it with version.txt and loads the new one.
+          echo "${GITHUB_SHA::8}" > /tmp/site/version.txt
+          sed "s/VERSION/${GITHUB_SHA::8}/" fresh.js > /tmp/site/fresh.js
+          sed -i "s#</title>#</title><script src=\"fresh.js?v=${GITHUB_SHA::8}\" defer></script>#" /tmp/site/index.html
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

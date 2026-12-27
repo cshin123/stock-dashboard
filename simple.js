@@ -135,7 +135,7 @@ const PAGE=`<div id="dim"></div><div class="band"><div class="wrap">
 <div class="wrap"><footer>Ranks every stock in the S&amp;P 500 by change in closing price, not counting dividends. Prices come from Yahoo Finance and update after the market closes each trading day. For information only, not investment advice.</footer></div>
 `;
 /** Fills `host` with the simple page. `data` is a promise of data.json; `enter(quick)` runs when someone asks for the 3D market. */
-export function createSimple(host,data,enter,flown=()=>false,charge=()=>{}){
+export function createSimple(host,data,enter,flown=()=>false,charge=()=>{},hold=()=>{}){
 const page=host.attachShadow({mode:'open'});page.innerHTML='<style>'+LOOK+'</style>'+PAGE;
 const theme=()=>{host.style.colorScheme=document.documentElement.dataset.theme||'light dark'};theme();new MutationObserver(theme).observe(document.documentElement,{attributeFilter:['data-theme']});
 const P=[['1d','1 day','1D','the day'],['1w','1 week','1W','the week'],['1m','1 month','1M','the month'],['3m','3 months','3M','the past 3 months'],['6m','6 months','6M','the past 6 months'],['1y','1 year','1Y','the year']];
@@ -352,7 +352,7 @@ data.then(d=>{
   show(key);
   let w=innerWidth,raf;const ro=new ResizeObserver(()=>{if(innerWidth===w)return;w=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawList(true);drawChart();swarm()})});ro.observe(host);
 }).catch(e=>{console.error(e);$('story').textContent='Prices could not be loaded. Please reload the page.'});
-const portal=createPortal($('enter'),$('dim'),{charge,open:()=>enter(false)});$('quick').onclick=()=>{portal.halt();enter(true)};const offer=()=>{$('quick').hidden=!flown()};offer();
+const portal=createPortal($('enter'),$('dim'),{charge,hold,open:()=>enter(false)});$('quick').onclick=()=>{portal.halt();enter(true)};const offer=()=>{$('quick').hidden=!flown()};offer();
 let kept=[];
 // Cut a line of text into pieces that can fly on their own.
 const cut=(e,by)=>{kept.push([e,[...e.childNodes]]);const t=e.textContent;e.replaceChildren(...t.split(by).filter(Boolean).map(w=>el('span','bit',w)));return[...e.children]};

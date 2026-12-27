@@ -1,10 +1,10 @@
 // The portal on the simple page. It takes three taps: each one feeds it, and the third opens it.
 const SAY = [['Enter the 3D market', 'Tap the portal 3 times'], ['It’s waking up', 'Tap again'], ['Almost open', 'One more tap']];
 const REST = 9000, mix = (a, b, k) => a + (b - a) * k;
-/** `button` holds a canvas, a title and a hint. `charge(n)` runs on every tap, `open()` on the third. `dim` darkens the page. */
-export function createPortal(button, dim, { charge, open }) {
+/** `button` holds a canvas, a title and a hint. `charge(n)` runs on every tap, `open()` on the third, once `hold(say)` is done: it may tell how far loading is. `dim` darkens the page. */
+export function createPortal(button, dim, { charge, hold = () => {}, open }) {
   const canvas = button.querySelector('canvas'), c = canvas.getContext('2d'), title = button.querySelector('b'), hint = button.querySelector('small'), pips = [...button.querySelectorAll('.pips i')], calm = matchMedia('(prefers-reduced-motion:reduce)');
-  let level = 0, power = 0, kick = 0, spin = 0, raf = 0, last = 0, rest, seen = true, busy = false; const waves = [], S = 360;
+  let level = 0, power = 0, kick = 0, spin = 0, raf = 0, last = 0, rest, seen = true, busy = false, held = false; const waves = [], S = 360;
   canvas.width = canvas.height = S * Math.min(2, Math.max(1, devicePixelRatio)); const k = canvas.width / S;
   const motes = Array.from({ length: 150 }, () => ({ a: Math.random() * 6.283, r: Math.random(), v: .5 + Math.random(), s: Math.random(), h: Math.random() }));
   const stars = Array.from({ length: 46 }, () => ({ a: Math.random() * 6.283, r: Math.sqrt(Math.random()), s: Math.random() }));
@@ -34,10 +34,11 @@ export function createPortal(button, dim, { charge, open }) {
   const go = () => { if (!raf && seen && !busy && !document.hidden) raf = requestAnimationFrame(frame); };
   function set(n) { level = n; button.dataset.level = n; dim.dataset.level = n; const [a, b] = SAY[n] || SAY[2]; if (n < 3) { title.textContent = a; hint.textContent = b; } pips.forEach((e, i) => e.classList.toggle('on', i < n)); go(); }
   button.onclick = () => {
-    if (busy) return; clearTimeout(rest); set(level + 1); kick = 1; waves.push({ t: 0 }); charge(level); if (!calm.matches) navigator.vibrate?.([0, 35, 60, 110][level]);
+    if (busy || held) return; clearTimeout(rest); set(level + 1); kick = 1; waves.push({ t: 0 }); charge(level); if (!calm.matches) navigator.vibrate?.([0, 35, 60, 110][level]);
     if (level < 3) { button.classList.remove('hit'); void button.offsetWidth; button.classList.add('hit'); rest = setTimeout(() => set(0), REST); return; }
-    busy = true; cancelAnimationFrame(raf); raf = 0; open();
+    // The portal keeps turning at full power until the opening has loaded.
+    held = true; (async () => { try { await hold(n => { if (held) { title.textContent = 'Opening'; hint.textContent = 'Loading ' + n + '%'; } }); } catch {} if (!held) return; held = false; busy = true; cancelAnimationFrame(raf); raf = 0; open(); })();
   };
   new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; go(); }).observe(canvas); document.addEventListener('visibilitychange', go); set(0); draw(0);
-  return { reset() { busy = false; power = kick = 0; waves.length = 0; button.classList.remove('hit'); set(0); }, halt() { busy = true; clearTimeout(rest); cancelAnimationFrame(raf); raf = 0; } };
+  return { reset() { busy = held = false; power = kick = 0; waves.length = 0; button.classList.remove('hit'); set(0); }, halt() { busy = true; held = false; clearTimeout(rest); cancelAnimationFrame(raf); raf = 0; } };
 }

@@ -17,20 +17,33 @@ const load = name => files[name] ??= (async () => {
   const f = await fetch('music/' + name + '.mp3'); if (!f.ok) throw new Error(name + ' ' + f.status);
   return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(await f.arrayBuffer());
 })().catch(e => { delete files[name]; throw e; });
-export const warm = () => { const sounds = (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage', 'rise'].map(load), ...(filmed() ? [reel(), opening(), load('glass')] : [import('./three.module.min.js')])])); sounds.then(() => filmed() ? null : prepare()).catch(() => {}); return sounds; };
+export const warm = () => { const sounds = (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage', 'rise'].map(load), ...(filmed() ? [load('glass'), opening().catch(() => {}).then(reel)] : [import('./three.module.min.js')])])); sounds.then(() => filmed() ? null : prepare()).catch(() => {}); return sounds; };
 
 /* On an upright screen the flight is a rendered film. Second 4 of the film is the music's big hit, so film time minus HIT is scene time.
    "flight.json" says where each sun stands in every picture, so today's names can be drawn on top of it. */
+/* The two films are large. Their download is counted, so the page can say how far it is and tell a slow line from a dead one. */
+const meters = {}, part = name => { const m = meters[name]; return m?.total ? Math.min(99, Math.floor(m.got / m.total * 100)) : 0; }, stalled = name => performance.now() - (meters[name]?.at ?? performance.now()) > 9000;
+const grab = async (name, tries = 3) => {
+  for (;;) try {
+    const m = meters[name] = { got: 0, total: 0, at: performance.now() }, r = await fetch('film/' + name + '.mp4'); if (!r.ok) throw new Error(name + ' ' + r.status); m.total = +r.headers.get('content-length') || 0;
+    const parts = []; for (const from = r.body.getReader(); ;) { const { done, value } = await from.read(); if (done) break; parts.push(value); m.got += value.length; m.at = performance.now(); } return new Blob(parts, { type: 'video/mp4' });
+  } catch (e) { if (!--tries) throw e; await wait(1200); }
+};
 const HIT = 4, tallScreen = () => innerWidth / innerHeight < .8;
 let noFilm = false, reelReady = null; const filmed = () => !noFilm && tallScreen() && !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
 const reel = () => reelReady ??= (async () => {
-  const [f, track] = await Promise.all([fetch('film/flight.mp4'), fetch('film/flight.json').then(r => r.json())]); if (!f.ok) throw new Error('film ' + f.status);
+  const [film, track] = await Promise.all([grab('flight'), fetch('film/flight.json').then(r => r.json())]);
   const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true');
-  v.src = URL.createObjectURL(new Blob([await f.arrayBuffer()], { type: 'video/mp4' })); await new Promise((yes, no) => { v.oncanplay = yes; v.onerror = () => no(new Error('film cannot play')); v.load(); }); return { v, track };
+  v.src = URL.createObjectURL(film); await new Promise((yes, no) => { v.oncanplay = yes; v.onerror = () => no(new Error('film cannot play')); v.load(); }); return { v, track };
 })().catch(e => { noFilm = true; reelReady = null; throw e; });
 /* The opening on an upright screen: the page turns to glass, breaks, and feeds the portal. From second FED on, the film shows the
    portal's heartbeats, one every 1.5 seconds and dark at each end, for as long as the dashboard needs to load. */
-const FED = 4.125, GONE = 3.7; let glass = null; const opening = () => import('./glass.js').then(m => { glass = m; return m.load(); });
+const FED = 4.125, GONE = 3.7; let glass = null; const opening = () => import('./glass.js').then(m => { glass = m; return m.load(grab); });
+/** After the third tap: waits for the opening to finish loading, telling `say` how far it is. Gives up on a dead or very slow line. */
+export const ready = async say => {
+  if (!filmed() || glass?.api.ready) return; let settled = false; const began = performance.now(); opening().catch(() => {}).then(() => { settled = true; });
+  while (!settled && performance.now() - began < 40000 && !stalled('open')) { say(part('open')); await wait(150); }
+};
 
 /** The sound of one showing. Everything runs through `out`, so a skip can fade it all at once. */
 function deck(ac, { score, voice }) {
@@ -206,7 +219,11 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
     // Black, with one blue light and a heartbeat, for as long as loading takes.
     const began = performance.now(); let hello; if (!quick && !skipped) { const first = shell ? shell.next() : .5; beat = sound.play('beat', { on: first, loop: 1.5, gain: .9 }); beatAt = performance.now() + first * 1000; hello = setTimeout(() => { if (skipped) return; caption('Welcome'); sound.play('welcome', { from: LINES[0].say[0], len: LINES[0].say[1], gain: 1.7 }); setTimeout(() => { if (!film || film.v) caption(''); }, 2300); }, 900); }
     await wait(60); const market = await boot();
-    if (!quick && !skipped && filmed()) { try { tape = await race(Promise.race([reel(), wait(14000)])); } catch (e) { console.error('film', e); } hurry = true; }
+    if (!quick && !skipped && filmed()) { const since = performance.now(); let told; try {
+        // The portal's heartbeat can go on for as long as the flight needs to load. Without the portal the screen is black, so wait less.
+        if (shell) told = setInterval(() => { if (performance.now() - since > 4000) caption('Loading ' + part('flight') + '%'); }, 500);
+        const late = (async () => { const most = shell ? 60000 : 14000; while (!tape && !skipped && performance.now() - since < most && !(shell && stalled('flight'))) await wait(300); })(); tape = await race(Promise.race([reel(), late]));
+      } catch (e) { console.error('film', e); } clearInterval(told); if (performance.now() - since > 4000) caption(''); hurry = true; }
     if (tape && !skipped) { film = tape; canvas = tape.v; canvas.className = 'film'; canvas.hidden = true; canvas.currentTime = 0; if (shell) shell.v.after(canvas); else box.prepend(canvas); }
     else if (!quick && !skipped) try { shell?.end(); box.classList.remove('shell'); film = await race(prepare()); if (film && film.tall !== innerWidth < innerHeight) { film.end(); made = null; film = await race(prepare()); } if (film) { canvas = film.canvas; canvas.className = 'film'; canvas.hidden = true; box.prepend(canvas); film.dress(market.all); film.draw(.02); } } catch (e) { console.error('scene', e); film = null; made = null; }
     if (film) await race(Promise.all([load('voyage').catch(() => {}), wait((tape ? 3000 : 3400) - (performance.now() - began))])); clearTimeout(hello);
