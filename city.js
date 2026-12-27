@@ -455,9 +455,12 @@ export function createCity(host, stocks, on) {
   }
 
   let raf = 0, last = 0, seen = true, primed = false;
-  // While a finger scrolls the page the scene waits, so the phone can give scrolling everything it has.
-  let still = 0;
-  const tick = t => { raf = requestAnimationFrame(tick); if (performance.now() < still && !fingers.size) { last = 0; return; } const dt = Math.min(.05, (t - last) / 1000 || .016); if (last) pace(t - last); last = t; frame(dt); };
+  // `still` stops the scene. `shared` is for while the page scrolls: the scene keeps moving, but draws fewer pictures, so scrolling gets
+  // its part of the phone. The slower the phone, the longer the pause between two pictures.
+  let still = 0, shared = 0, usual = 17;
+  const tick = t => { raf = requestAnimationFrame(tick); const at = performance.now(), share = at < shared && !fingers.size; if (at < still && !fingers.size) { last = 0; return; }
+    if (share && last && t - last < clamp(usual * 1.9, 31, 95)) return; const dt = Math.min(share ? .1 : .05, (t - last) / 1000 || .016);
+    if (last && !share) { pace(t - last); usual += (Math.min(t - last, 120) - usual) * .1; } last = t; frame(dt); };
   const run = () => { const go = primed && seen && !document.hidden; if (go && !raf) { last = 0; raf = requestAnimationFrame(tick); } else if (!go && raf) { cancelAnimationFrame(raf); raf = 0; } };
   new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; run(); }).observe(host);
   document.addEventListener('visibilitychange', run);
@@ -509,6 +512,7 @@ export function createCity(host, stocks, on) {
     /** True once the picture runs well enough, or cannot be made any lighter. */
     get fit() { return fit; },
     hold(ms) { still = performance.now() + ms; },
+    share(ms) { shared = performance.now() + ms; },
     free(b) { free = b; canvas.style.touchAction = b ? 'none' : 'pan-y'; },
   };
 }

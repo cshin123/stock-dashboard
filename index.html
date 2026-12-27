@@ -456,7 +456,7 @@ const deck={of:[],hand:false,wait:0,
 // The card is chosen only once the swipe has settled and the finger is off the glass.
 const settle=()=>{clearTimeout(deck.wait);deck.wait=setTimeout(()=>{if(finger||!deck.hand||playing)return;const s=deck.of[deck.at()];if(s&&s!==picked){pick(s);navigator.userActivation?.hasBeenActive&&navigator.vibrate?.(8)}},130)};
 box.addEventListener('touchstart',()=>{finger=true},{passive:true});for(const t of['touchend','touchcancel'])box.addEventListener(t,e=>{finger=e.touches.length>0;settle()},{passive:true});
-box.addEventListener('scroll',()=>{if(deck.hand)city?.hold(120);deck.mid();settle()},{passive:true})}
+box.addEventListener('scroll',()=>{if(deck.hand)city?.share(140);deck.mid();settle()},{passive:true})}
 function drawList(force){
   const now=performance.now();
   if(force||now-lastRank>140){
@@ -1003,11 +1003,11 @@ const pin=()=>{const on=root.classList.contains('pinned'),top=document.querySele
 let q=0;const both=()=>{q||=requestAnimationFrame(()=>{q=0;pin();spot()})};addEventListener('scroll',both,{passive:true});addEventListener('resize',both);both()}
 addEventListener('focusin',e=>root.classList.toggle('typing',e.target.matches('input:not([type=range])')));addEventListener('focusout',()=>root.classList.remove('typing'));
 
-// On a phone, scrolling comes first: the 3D scene waits while the page moves. Swiping up on the talking head leads back to the page.
+// On a phone, scrolling comes first: the 3D scene draws fewer pictures while the page moves, but never stops. Swiping up on the talking head leads back to the page.
 {const phone=()=>innerWidth<=800,full=()=>root.classList.contains('full');let from=null;
-addEventListener('scroll',()=>{if(phone()&&!full())city?.hold(140)},{passive:true});
+addEventListener('scroll',()=>{if(phone()&&!full())city?.share(160)},{passive:true});
 addEventListener('touchstart',e=>{const t=e.touches[0],log=e.target.closest?.('#say');from=null;
-  if(!full()){if(phone()&&!e.target.closest?.('#stage,#menu'))city?.hold(140);return}
+  if(!full()){if(phone()&&!e.target.closest?.('#stage,#menu'))city?.share(160);return}
   if(phone()&&shown==='head'&&!touring&&e.touches.length===1&&!e.target.closest?.('input')&&!(log&&log.scrollTop+log.clientHeight<log.scrollHeight-2))from=[t.clientX,t.clientY]},{passive:true,capture:true});
 // A slanted swipe on the scene, the cards or the questions is given to them by the browser and would not move the page. Move it here.
 let lean=null;
