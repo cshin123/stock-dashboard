@@ -370,6 +370,8 @@ return{period:()=>key,
     for(const x of page.querySelectorAll('.market,footer,#stats,.more,#chart'))x.classList.toggle('away',!seen(x));
     host.classList.add('out');return Object.assign(look,{pieces:pieces.slice(0,260)});
   },
+  /** For the glass opening: the live page, its colours, and a way to stop what is playing on it. */
+  root:()=>page,rest(){stop()},colours(){return{bg:getComputedStyle(host).backgroundColor,band:getComputedStyle(page.querySelector('.band')).backgroundColor}},
   gone(){host.hidden=true},
   back(k){for(const a of page.getAnimations())a.cancel();for(const[e,c]of kept)e.replaceChildren(...c);kept=[];host.classList.remove('out');for(const x of page.querySelectorAll('.ghost,.loose'))x.classList.remove('ghost','loose');host.hidden=false;portal.reset();offer();if(k!==key){picked=null;show(k)}$('enter').focus({preventScroll:true})}};
 }

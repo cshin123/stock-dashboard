@@ -50,9 +50,9 @@ jobs:
       - name: Gather the site
         run: |
           mkdir /tmp/site
-          cp -r index.html simple.js portal.js cut.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v /tmp/site/
+          cp -r index.html simple.js portal.js cut.js glass.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v /tmp/site/
           # Browsers keep files for 10 minutes. A new address for each version makes them load the page's scripts together.
-          sed -i -E -e "s#'\./(simple|portal|cut|chat|city|head)\.js'#'./\1.js?v=${GITHUB_SHA::8}'#g" -e "s#href=\"(simple|portal)\.js\"#href=\"\1.js?v=${GITHUB_SHA::8}\"#g" /tmp/site/{index.html,simple.js,portal.js,cut.js,chat.js,city.js,head.js}
+          sed -i -E -e "s#'\./(simple|portal|cut|glass|chat|city|head)\.js'#'./\1.js?v=${GITHUB_SHA::8}'#g" -e "s#href=\"(simple|portal)\.js\"#href=\"\1.js?v=${GITHUB_SHA::8}\"#g" /tmp/site/{index.html,simple.js,portal.js,cut.js,glass.js,chat.js,city.js,head.js}
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
