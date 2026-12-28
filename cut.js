@@ -262,7 +262,7 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
       names.forEach((d, i) => {
         const T = track.suns[i + from], A = T[a - track.from], B = T[a + 1 - track.from] ?? A; let see = 0;
         if (A && B) { const [x, y, r, n] = A.map((z, j) => mix(z, B[j], u)), last = i === names.length - 1, X = ox + x * track.w * k, Y = oy + y * track.h * k, rad = r * track.w * k, w = d.offsetWidth, h = d.offsetHeight, up = !last && track.up[i + from];
-          see = soft(last ? 9.5 : 7.4, last ? 7.5 : 6, n) * soft(last ? 2.2 : .95, last ? 2.7 : 1.35, n);
+          see = soft(last ? 9.5 : 6.6, last ? 7.5 : 5.6, n) * soft(last ? 2.2 : .95, last ? 2.7 : 1.3, n) * soft(-.05, .05, x) * soft(1.05, .95, x);   // only while the star is in the picture
           if (see) { const z = clamp(4.4 / n, .8, 1.15), px = clamp(X - w * z / 2, 14, W - w * z - 14), py = clamp(up ? Y - rad - h * z - 12 : Y + rad + 22, H * .12, H * .8 - h * z); d.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) scale(${z.toFixed(3)})`; } }
         const o = see ? see.toFixed(2) : '0'; if (d.style.opacity !== o) d.style.opacity = o;
       });
