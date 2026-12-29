@@ -92,6 +92,17 @@ svg text{font:13px Inter,system-ui,sans-serif}
 #swarm{position:relative;margin-top:14px;cursor:pointer}
 #swarm svg{display:block;width:100%;overflow:visible}
 #swarm circle{transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.money h3{font-size:24px;margin-top:34px}.money p{color:var(--soft);margin-top:8px;max-width:70ch}
+.flow{margin-top:16px;border-top:1px solid var(--rule)}
+.flow>div{display:grid;grid-template-columns:200px minmax(0,1fr) 250px;gap:4px 20px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+.flow b{font-weight:600}.flow small{font-size:14px;color:var(--soft);text-align:right}
+.bar{position:relative;height:12px;border-radius:0 4px 4px 0;background:var(--rule)}.bar i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--top)}.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pills button{min-height:44px;padding:6px 16px;border:1px solid var(--soft);border-radius:22px;background:none;font-size:15px}.pills [aria-pressed=true]{background:var(--top);border-color:var(--top);color:var(--bg);font-weight:600}
+.finds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 44px;margin-top:12px}
+.finds button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;padding:10px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left}
+.finds button:hover{background:var(--rule)}.finds b{font-weight:600}.finds span{font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.finds .n{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.money :focus-visible{outline:3px solid var(--top);outline-offset:2px}
+#sig{margin-top:12px;padding:10px 0;border-block:1px solid var(--line);color:var(--pale);font-size:14px}#sig b{color:#fff;font-weight:600}#sig p+p{margin-top:4px}
 footer{border-top:1px solid var(--rule);padding-block:18px 40px;font-size:14px;color:var(--soft)}
 @media(max-width:1080px){.duo{grid-template-columns:minmax(0,1fr);gap:36px}#detail{scroll-margin-top:12px}}
 @media(max-width:800px){.lead{display:block}#enter{width:100%;margin-top:12px;gap:16px}#enter>span{min-width:0}#enter b{font-size:clamp(19px,6vw,25px)}.go3{justify-items:start!important}#quick{margin-left:134px}}
@@ -99,10 +110,10 @@ footer{border-top:1px solid var(--rule);padding-block:18px 40px;font-size:14px;c
 [role=tablist]{margin-top:16px}.play{grid-template-columns:96px minmax(0,1fr) 108px;gap:12px;margin-block:8px 6px}#when{font-size:18px;min-width:0}
 .row{grid-template-columns:26px minmax(0,1fr) 62px 86px;gap:0 8px;padding-right:8px}.rank,.row>.who,.row>.mini{grid-row:1/3}.rank{padding-left:6px}.chg{grid-area:1/4;align-self:end;font-size:16px;line-height:1.3}.price{grid-area:2/4;align-self:start;font-size:13px;line-height:1.3;color:var(--pale)}
 #stats{grid-template-columns:repeat(3,minmax(0,1fr))}#stats div:nth-child(4){border-left:0;padding-left:0}#stats div:nth-child(n+4){border-top:1px solid var(--line)}
-.more{grid-template-columns:minmax(0,1fr);gap:20px}#chart svg{height:230px}.market{padding-top:38px}}
+.more{grid-template-columns:minmax(0,1fr);gap:20px}#chart svg{height:230px}.market{padding-top:38px}.flow>div{grid-template-columns:auto minmax(0,1fr)}.flow .bar{grid-area:2/1/3/3}.finds{grid-template-columns:minmax(0,1fr)}}
 /* Leaving: every piece comes loose, so nothing may clip it. */
 :host([hidden]){display:none}:host(.out) *{color:#e6f4ff!important;transition:none!important}:host(.out) .away{visibility:hidden}:host(.out) :is([role=tab],#go,input,.track){background-color:rgba(255,255,255,.12)!important}
-:host(.out){background:none;pointer-events:none;user-select:none;animation:none}:host(.out) .band{background:none}:host(.out) :is(#list,.row,#hits,.name){overflow:visible}:host(.out) .row::before{opacity:0;transition:opacity .4s}:host(.out) #enter{background:none;box-shadow:none;transform:none}#enter b,#enter small{display:block;width:max-content}:host(.out) :is(.row,#list,#stats,#stats div,[role=tab],footer){border-color:transparent}:host(.out) [role=tablist]{background:none;border-color:transparent;overflow:visible;position:relative;top:0}:host(.out) .orb{visibility:hidden}
+:host(.out){background:none;pointer-events:none;user-select:none;animation:none}:host(.out) .band{background:none}:host(.out) :is(#list,.row,#hits,.name){overflow:visible}:host(.out) .row::before{opacity:0;transition:opacity .4s}:host(.out) #enter{background:none;box-shadow:none;transform:none}#enter b,#enter small{display:block;width:max-content}:host(.out) :is(.row,#list,#stats,#stats div,[role=tab],footer,.money *){border-color:transparent}:host(.out) :is(.bar,.bar *,.pills button){background:none}:host(.out) [role=tablist]{background:none;border-color:transparent;overflow:visible;position:relative;top:0}:host(.out) .orb{visibility:hidden}
 :host(.out) #dim{opacity:0}:host(.out) .ghost{color:transparent!important}
 .loose{display:inline-block}.bit{display:inline-block;white-space:pre}
 @media(prefers-reduced-motion:reduce){#enter *{animation:none!important}.row,.row::before,#swarm circle{transition:none}}
@@ -119,6 +130,7 @@ const PAGE=`<div id="dim"></div><div class="band"><div class="wrap">
 <section id="detail" aria-label="Selected stock">
 <div class="find"><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Look up any S&amp;P 500 stock" aria-label="Look up any S&amp;P 500 stock"><div id="hits" hidden></div></div>
 <div class="head"><div><h2 id="dn"></h2><p id="ds"></p></div><div class="big"><b id="dc"></b><span id="dp"></span></div></div>
+<div id="sig" hidden></div>
 <div id="chart"><svg role="img"></svg><div class="tip" hidden></div></div>
 <div id="stats"></div>
 <div class="more">
@@ -126,6 +138,16 @@ const PAGE=`<div id="dim"></div><div class="band"><div class="wrap">
 <div><label for="amt">If you had invested $</label> <input id="amt" inputmode="numeric" maxlength="9" value="1,000"> <span id="since"></span> it would now be<b id="worth"></b></div>
 </div></section>
 </div></div></div>
+<section class="market money" id="money" hidden><div class="wrap">
+<h2>Where the money is going</h2>
+<p>Heavy trading can be a sign that big investors are active, but it can't show who is trading, and every trade has a buyer and a seller. Treat these as places to look closer, not as reasons to buy.</p>
+<h3>Sector strength</h3><p id="fp"></p>
+<div class="key"><span style="--c:var(--top)">Traded in stocks that closed higher that day</span><span class="med" style="--c:var(--ink)">Whole market</span></div>
+<div class="flow" id="flow"></div>
+<p>Stronger means a sector beat the whole market on both this measure and the price change of its middle stock. Weaker means it trailed on both.</p>
+<h3>Unusual volume</h3><div class="pills" id="vt" role="group" aria-label="Volume over"></div><p id="vp"></p><div class="finds" id="vl"></div>
+<h3>Trend check</h3><div class="pills" id="kt" role="group" aria-label="Kind of trend"></div><p id="kp"></p><div class="finds" id="kl"></div>
+</div></section>
 <section class="market"><div class="wrap">
 <h2 id="mh"></h2>
 <p id="mp"></p>
@@ -239,7 +261,7 @@ function worth(){
   $('worth').textContent=c==null?'Not enough history':usd(n*(1+c/100),n>=1e5?0:2);
 }
 function detail(){
-  $('dn').textContent=cur.n;$('ds').textContent=cur.t+' · '+cur.s;numbers();
+  $('dn').textContent=cur.n;$('ds').textContent=cur.t+' · '+cur.s;numbers();signal();
   $('stats').replaceChildren(...P.map(([,l],i)=>{const d=el('div','',l),c=cur.c[i];d.append(el('b','',c==null?'–':pct(c,Math.abs(c)>=100?0:1)));
     if(c!=null)d.append('#'+(1+S.filter(s=>s.c[i]>c).length)+' of '+S.filter(s=>s.c[i]!=null).length);return d}));
   const v=cur.D.filter(x=>x!=null),lo=Math.min(...v),hi=Math.max(...v);
@@ -301,6 +323,53 @@ box.onpointermove=e=>{const d=nearest(e);tip.hidden=!d;if(!d)return;tip.replaceC
 box.onpointerleave=()=>tip.hidden=true;
 box.onclick=e=>{const d=nearest(e);if(!d)return;pick(d.s);const r=$('detail').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)$('detail').scrollIntoView({behavior:calm.matches?'auto':'smooth'})}}
 
+// Where the money is going. The signals come ready-made from update.py (volume_ratios, trend, sector_flow).
+const KIND={
+  steady:['Steady climb','Up over both the past month and 3 months, above a rising 50-day average, with no single day making half of the month\'s gain. A climb can still end at any time.'],
+  spike:['One-day spike','Up 5% or more in the past month, but a single day made most of that gain. News often causes this, and the move may already be over.'],
+  stretched:['Already stretched','Far above its average price of the past 50 days. Buying now means paying much more than people did a few weeks ago.'],
+  falling:['Falling','Down over both the past month and 3 months, and below its 50-day average.'],mixed:['No clear trend','']};
+const times=n=>n.toFixed(1)+'×',five=s=>(s.D.at(-1)/s.D.at(-6)-1)*100,brief={month:'short',day:'numeric'};
+let span=0,kind='steady';
+const pills=(box,all,on,go)=>box.replaceChildren(...all.map(([k,t])=>{const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',k===on);b.onclick=()=>{go(k);[...box.children][all.findIndex(a=>a[0]===k)].focus()};return b}));
+const finds=(box,list,week)=>box.replaceChildren(...list.map(s=>{
+  const b=el('button'),name=el('span','',(box.id==='vl'?KIND[s.m.k][0]+' · ':'')+s.n);b.type='button';b.onclick=()=>pick(s,true);
+  b.append(el('b','',s.t),el('b','n',times(s.m.v[week])+' normal'),name,el('span','n',pct(week?five(s):s.c[0],1)));
+  b.setAttribute('aria-label',s.t+', '+s.n+', '+KIND[s.m.k][0]+', '+times(s.m.v[week])+' normal volume, price '+pct(week?five(s):s.c[0],1));return b}));
+function volume(){
+  const all=S.filter(s=>s.m),usual=med(all.map(s=>s.m.v[span])),f=all.filter(s=>s.m.v[span]>=Math.max(1,1.5*usual)).sort((a,b)=>b.m.v[span]-a.m.v[span]).slice(0,8);
+  pills($('vt'),[[0,day(D.asOf,brief)],[1,'Past 5 trading days']],span,k=>{span=k;volume()});
+  $('vp').textContent=(usual<.8?'Trading was quiet':usual>1.25?'Trading was busy':'Trading was about normal')+' across the market: the middle stock traded '+times(usual)+' its normal amount. '+
+    (f.length?'These stocks traded the most compared with their own normal day'+(span?', averaged over 5 days':'')+'. The percentage is the price change.':'No stock stood out.');
+  finds($('vl'),f,span);
+}
+function trends(){
+  const of=k=>S.filter(s=>s.m?.k===k),f=of(kind).sort((a,b)=>b.m.v[1]-a.m.v[1]);
+  pills($('kt'),['steady','spike','stretched'].map(k=>[k,KIND[k][0]+' ('+of(k).length+')']),kind,k=>{kind=k;trends()});
+  $('kp').textContent=KIND[kind][1]+(f.length?' '+(f.length>8?'These 8 had the heaviest':'Sorted by')+' trading compared with their own normal over the past 5 trading days. The percentage is the price change in that time.':' No stock fits this today.');
+  finds($('kl'),f.slice(0,8),1);
+}
+function money(){
+  if(!D.flow)return;$('money').hidden=false;
+  const all=D.flow.all,secs=[...D.flow.sectors].sort((a,b)=>b.up-a.up),name=t=>S.find(s=>s.t===t).n;
+  $('fp').textContent='From '+day(D.week,brief)+' to '+day(D.asOf,brief)+', '+secs[0].s+' stood out: $'+Math.round(secs[0].up)+' of every $100 traded was in stocks that closed higher that day. Across the whole market it was $'+Math.round(all.up)+'. "Was" is the 5 trading days before that.';
+  $('flow').replaceChildren(...secs.map(s=>{
+    const d=el('div'),bar=el('div','bar'),i=el('i'),u=el('u'),up=s.up>all.up,mid=s.mid>all.mid;i.style.width=s.up+'%';u.style.left=all.up+'%';bar.append(i,u);
+    const word=up&&mid?'Stronger':!up&&!mid?'Weaker':'Mixed',note=el('small','','$'+Math.round(s.up)+', was $'+Math.round(s.was)+' · '+word);
+    bar.title='Middle stock '+pct(s.mid,1)+'. '+name(s.top[0])+' was '+s.top[1]+'% of the trading.';
+    d.append(el('b','',s.s),bar,note);return d}));
+  volume();trends();
+}
+function signal(){
+  const m=cur.m,box=$('sig');box.hidden=!m;if(!m)return;
+  const line=(b,t)=>{const p=el('p');p.append(el('b','',b),' '+t);return p};
+  const avg=Math.abs(m.g).toFixed(1)+'% '+(m.g<0?'below':'above')+' its 50-day average';
+  const why={spike:'It is up '+m.m.toFixed(1)+'% in a month, and one day, '+day(m.b[1],brief)+', rose '+m.b[0].toFixed(1)+'%. It is now '+avg+'.',
+    stretched:'It is '+avg+', which is unusually high.',steady:'It is up '+m.m.toFixed(1)+'% in a month without one day making most of it, and '+avg+'.',
+    falling:'It is down '+Math.abs(m.m).toFixed(1)+'% in a month and '+avg+'.',mixed:'It is '+(m.m<0?'down ':'up ')+Math.abs(m.m).toFixed(1)+'% in a month and '+avg+'.'}[m.k];
+  box.replaceChildren(line(KIND[m.k][0]+'.',why),line('Volume '+times(m.v[0])+' normal','on '+day(D.asOf,brief)+', and '+times(m.v[1])+' over the past 5 trading days.'));
+}
+
 function moment(p,force){
   pos=p;const t=$('time');t.value=Math.round(p*1000);t.style.setProperty('--p',p*100+'%');
   const s=label(from()+Math.round(p*size()));$('when').textContent=s;t.setAttribute('aria-valuetext',s);
@@ -349,7 +418,7 @@ data.then(d=>{
   const load=s=>({...s,D:unpack(s.d,s.o),I:unpack(s.i)});
   S=d.stocks.map(load);IX=load(d.index);D=d;
   if(Date.now()-new Date(d.asOf+'T21:00Z')>5*864e5){$('stale').textContent='These prices are more than 5 days old. The daily update may have stopped.';$('stale').hidden=false}
-  show(key);
+  show(key);money();
   let w=innerWidth,raf;const ro=new ResizeObserver(()=>{if(innerWidth===w)return;w=innerWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawList(true);drawChart();swarm()})});ro.observe(host);
 }).catch(e=>{console.error(e);$('story').textContent='Prices could not be loaded. Please reload the page.'});
 const portal=createPortal($('enter'),$('dim'),{charge,hold,open:()=>enter(false)});$('quick').onclick=()=>{portal.halt();enter(true)};const offer=()=>{$('quick').hidden=!flown()};offer();
