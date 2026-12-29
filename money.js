@@ -79,9 +79,9 @@ const proper=n=>n.toLowerCase().replace(/(^|[\s\-'.&(])([a-z])/g,(m,a,b)=>a+b.to
 let order='top';
 function insiders(){
   const g=D.insiders;if(!g?.top.length)return;$('ins').hidden=false;
-  pills($('it'),[['top','Most insiders'],['new','Latest purchases']],order,k=>{order=k;insiders()});
-  $('ip').textContent=order==='top'?'Stocks bought by the most insiders in reports from '+day(g.since,brief)+' to '+day(g.to,brief)+', and how much they spent in total.':'The first date is the purchase, the second is the report. Insiders have two business days to report.';
-  $('il').replaceChildren(...(order==='top'?g.top.map(([t,n,d])=>line(find(t),many(n,'insider'),find(t).n,cash(d)+' in total'))
+  pills($('it'),[['top','Most money'],['new','Latest purchases']],order,k=>{order=k;insiders()});
+  $('ip').textContent=order==='top'?'Stocks that insiders spent the most on, from reports filed '+day(g.since,brief)+' to '+day(g.to,brief)+'. Some buy through trading plans set up earlier.':'The first date is the purchase, the second is the report. Insiders have two business days to report.';
+  $('il').replaceChildren(...(order==='top'?g.top.map(([t,n,d])=>line(find(t),cash(d)+' bought',find(t).n,many(n,'insider')))
     :g.latest.map(([filed,made,t,who,role,d])=>line(find(t),'Bought '+cash(d),proper(who)+', '+role,day(made,brief)+' → '+day(filed,brief)))));
 }
 let deal='b';

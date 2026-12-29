@@ -287,10 +287,10 @@ def insider_buys(symbols, least=10_000):
         stock = by.setdefault(sym, [set(), 0])
         stock[0].add(who)
         stock[1] += dollars
-    top = sorted(((s, len(p), d) for s, (p, d) in by.items()), key=lambda x: (-x[1], -x[2]))
+    top = sorted(((s, len(p), d) for s, (p, d) in by.items()), key=lambda x: -x[2])
     latest = sorted(buys, key=lambda r: (r[0], r[1], r[6]), reverse=True)
     return {"since": data["from"], "to": data["through"], "top": top[:8],
-            "latest": [[f, t, s, w, role, d] for f, t, s, _, w, role, d, _ in latest[:8]]}
+            "latest": [[f, t, s, w, "Insider" if "remark" in role.lower() else role, d] for f, t, s, _, w, role, d, _ in latest[:8]]}
 
 
 def big_funds(symbols):

@@ -122,19 +122,18 @@ def insiders(path):
         old = {"through": None, "from": None, "rows": []}
     today = datetime.now(u.NY).date()
     first = date.fromisoformat(old["through"]) + timedelta(1) if old["through"] else today - timedelta(FIRST_DAYS)
-    symbols, rows, seen, through = ciks(), old["rows"], 0, old["through"]
+    symbols, rows, seen, through, lists = ciks(), old["rows"], 0, old["through"], {}
     day = first
     while day < today:
         if day.weekday() < 5:
-            q = (day.month + 2) // 3
-            try:
-                index = sec(f"{ARCHIVE}edgar/daily-index/{day.year}/QTR{q}/form.{day:%Y%m%d}.idx").decode("latin-1")
-            except RuntimeError as e:
-                # Holidays have no index. Neither does a day whose list isn't out yet, so try yesterday again next time.
-                print(e, file=sys.stderr)
-                if day >= today - timedelta(1):
-                    break
-                index = ""
+            folder, name = f"{ARCHIVE}edgar/daily-index/{day.year}/QTR{(day.month + 2) // 3}/", f"form.{day:%Y%m%d}.idx"
+            if folder not in lists:
+                lists[folder] = {i["name"] for i in json.loads(sec(folder + "index.json"))["directory"]["item"]}
+            index = ""
+            if name in lists[folder]:
+                index = sec(folder + name).decode("latin-1")
+            elif not any(n.startswith("form.") and n > name for n in lists[folder]) and day >= today - timedelta(4):
+                break  # not out yet, so try again next time; an older day without a list was a holiday
             urls = set()
             for line in index.splitlines():
                 m = re.match(r"4 .*\s(\d+)\s+\d{8}\s+(edgar/data/\S+\.txt)\s*$", line)
@@ -227,7 +226,12 @@ def funds(path):
                 if form == "13F-HR":
                     by.setdefault(day, filing)
             pairs[name] = [holdings(cik, by[q.isoformat()]) for q in (before, quarter)]
-            print(name, "=", info["name"], *(len(p) for p in pairs[name]), flush=True)
+            a, b = map(len, pairs[name])
+            print(name, "=", info["name"], a, b, flush=True)
+            if max(a, b) > 2 * min(a, b):
+                # The report itself changed, for example to cover more accounts, so comparing the two would mislead.
+                del pairs[name]
+                raise RuntimeError("holds more than twice as many stocks as in the other quarter")
         except (RuntimeError, KeyError, ET.ParseError) as e:
             print("skip", name, repr(e), flush=True)
     if len(pairs) < 12:

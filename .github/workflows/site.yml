@@ -25,7 +25,7 @@ jobs:
     # Free GitHub plans can only publish from a public repository.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -36,14 +36,21 @@ jobs:
 
       - name: Collect prices
         if: github.event_name != 'push'
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
         run: |
+          # Insider and fund reports are an extra: without them, the page keeps the last ones.
+          if [ -n "$SEC_CONTACT" ]; then
+            timeout 480 python3 sec.py insiders insiders.json || echo "insider reports not updated"
+            timeout 720 python3 sec.py funds funds.json || echo "fund reports not updated"
+          fi
           python3 -I update.py /tmp/data.json
           # The first line holds the date of the prices. Save only a new trading day.
           if [ "$(head -1 /tmp/data.json)" != "$(head -1 data.json)" ]; then
             mv /tmp/data.json data.json
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data.json
+            git add data.json insiders.json funds.json
             git commit -m "Update prices"
             git push
           fi

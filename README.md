@@ -9,6 +9,8 @@ A 3D dashboard of the 10 best performing S&P 500 stocks over 1 day, 1 week, 1 mo
 - `data.json`: prices, written by `update.py` from Yahoo Finance and Wikipedia's S&P 500 list. It also holds the volume, trend and sector signals behind "Where the money is going"; the rules are in `volume_ratios`, `trend` and `sector_flow` in `update.py`.
 - `track.json`: how the signals did against the S&P 500 in the past, written by `backtest.py`, which is run by hand (it needs numpy).
 - Trades by members of Congress come from [Kadoa's Congress Trading Monitor](https://github.com/kadoa-org/congress-trading-monitor) (MIT license, copyright 2026 Kadoa), which reads the official House and Senate reports.
+- `insiders.json`, `funds.json`: insider trades and the holdings of well-known funds, written by `sec.py` from SEC reports. The SEC wants a contact address, which is the repository secret `SEC_CONTACT`; without it these files stay as they are.
+- `money.js`: the "Where the money is going" section, shared by the simple page and the 3D market.
 - `forecast.json`: Wall Street year-end targets with their sources. Updated by hand.
 - `.github/workflows/site.yml`: collects new prices after each US trading day and publishes the site to GitHub Pages.
 
