@@ -269,10 +269,39 @@ def congress(symbols, last, days=90):
             "by": {k: [len(v["b"]), len(v["s"])] for k, v in sorted(by.items())}, "latest": shown[:8]}
 
 
+def beside(name):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name)) as f:
+        return json.load(f)
+
+
+def insider_buys(symbols, least=10_000):
+    """Stocks that insiders bought on the open market, from sec.py's insiders.json.
+
+    Sales are left out: people sell for many ordinary reasons, such as taxes.
+    Purchases under $10,000 are mostly automatic ones.
+    """
+    data = beside("insiders.json")
+    buys = [r for r in data["rows"] if r[3] == "b" and r[6] >= least and r[2] in symbols]
+    by = {}
+    for _, _, sym, _, who, _, dollars, _ in buys:
+        stock = by.setdefault(sym, [set(), 0])
+        stock[0].add(who)
+        stock[1] += dollars
+    top = sorted(((s, len(p), d) for s, (p, d) in by.items()), key=lambda x: (-x[1], -x[2]))
+    latest = sorted(buys, key=lambda r: (r[0], r[1], r[6]), reverse=True)
+    return {"since": data["from"], "to": data["through"], "top": top[:8],
+            "latest": [[f, t, s, w, role, d] for f, t, s, _, w, role, d, _ in latest[:8]]}
+
+
+def big_funds(symbols):
+    """What well-known funds bought and sold in the last reported quarter, from sec.py's funds.json."""
+    data = beside("funds.json")
+    return {"quarter": data["quarter"], "of": data["of"], "by": {s: v for s, v in data["by"].items() if s in symbols}}
+
+
 def track_record():
     """What backtest.py found, kept next to this script."""
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "track.json")) as f:
-        return json.load(f)
+    return beside("track.json")
 
 
 def main(out_path):
@@ -326,6 +355,8 @@ def main(out_path):
         print("skip signals: too little volume data", file=sys.stderr)
         signals = {}
     header["congress"] = attempt(lambda _, *a: congress(*a), "Congress", set(current), last)
+    header["insiders"] = attempt(lambda _, *a: insider_buys(*a), "insiders", set(current))
+    header["funds"] = attempt(lambda _, *a: big_funds(*a), "funds", set(current))
     header["track"] = attempt(lambda _: track_record(), "track record")
     rows = [{"t": s, "n": members[s]["name"], "s": members[s]["sector"], **record(s),
              **({"m": signals[s]} if signals.get(s) else {})} for s in current]
