@@ -11,6 +11,7 @@ on:
     - cron: "37 23 * * 1-5"
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -65,6 +66,20 @@ jobs:
           # The icon, name and full-screen start for phones that add the site to the home screen.
           sed -i '/<\/title>/r app/head.html' /tmp/site/index.html
           rm /tmp/site/app/head.html /tmp/site/app/icon.svg
+
+      # While the repository's Pages setting is "Deploy from a branch", GitHub also publishes the raw files after every push.
+      # That copy lacks the icon, version.txt and the versioned addresses, so let it finish first and publish over it.
+      - name: Wait for GitHub's own copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          sleep 15
+          for i in $(seq 30); do
+            LEFT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=dynamic&head_sha=$SHA" --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length') || LEFT=1
+            [ "$LEFT" = 0 ] && break
+            sleep 8
+          done
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
