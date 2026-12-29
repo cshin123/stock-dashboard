@@ -13,7 +13,9 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -26,6 +28,7 @@ from zoneinfo import ZoneInfo
 NY = ZoneInfo("America/New_York")
 UA = {"User-Agent": "Mozilla/5.0"}
 WIKI = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+CONGRESS = "https://github.com/kadoa-org/congress-trading-monitor"
 CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
 PERIODS = [("1d", 0), ("1w", 0), ("1m", 1), ("3m", 3), ("6m", 6), ("1y", 12)]
 INDEX = "^GSPC"
@@ -214,6 +217,64 @@ def sector_flow(series, members, current):
             "sectors": [{"s": n, **group([s for s in current if members[s]["sector"] == n])} for n in sectors]}
 
 
+def congress_reports(symbols):
+    """Every trade on file for these stocks. The project keeps one file per stock,
+    so fetch that folder in one go instead of asking for 500 files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        def git(*args):
+            subprocess.run(["git", *args], cwd=tmp, check=True, timeout=240, stdout=subprocess.DEVNULL)
+
+        git("clone", "-q", "--depth", "1", "--filter=blob:none", "--no-checkout", CONGRESS, "repo")
+        git("-C", "repo", "sparse-checkout", "set", "--no-cone", "/public/data/ticker/")
+        git("-C", "repo", "checkout", "-q")
+        rows = []
+        for sym in symbols:
+            path = os.path.join(tmp, "repo", "public", "data", "ticker", sym.replace(".", "-") + ".json")
+            if os.path.isfile(path) and not os.path.islink(path):
+                with open(path) as f:
+                    rows += json.load(f)["trades"]
+        return rows
+
+
+def congress(symbols, last, days=90):
+    """Trades members of Congress made in the past 90 days and have reported.
+
+    Counts people, not trades or dollars: reports give only a dollar range, and
+    one person can report hundreds of trades. Goes by the day of the trade,
+    because late reports can hold trades that are years old.
+    """
+    since = (last - timedelta(days=days)).isoformat()
+    rows = congress_reports(symbols)
+    by, latest = {}, []
+    for r in rows:
+        sym, kind = (r["ticker"] or "").replace("-", "."), r["transaction_type"].split()[0]
+        if (r["branch"] != "congress" or r["asset_class"] != "stock" or sym not in symbols or kind not in ("Purchase", "Sale")
+                or not since <= r["transaction_date"] <= r["filing_date"]):
+            continue
+        side = "b" if kind == "Purchase" else "s"
+        stock = by.setdefault(sym, {"b": set(), "s": set()})
+        stock[side].add(r["filer_id"])
+        latest.append([r["filing_date"], r["transaction_date"], sym, side, r["filer_name"], f'{r["party"]}-{r["state"]}',
+                       r["amount_range_low"], r["amount_range_high"], r["doc_url"]])
+    if not latest:
+        raise ValueError("no trades")
+    # The newest reports, at most two trades from each person so that one long report can't fill the list.
+    latest.sort(key=lambda t: (t[0], t[1], t[7] or 0), reverse=True)
+    shown, each = [], {}
+    for t in latest:
+        each[t[4]] = each.get(t[4], 0) + 1
+        if each[t[4]] <= 2 and t[8].startswith("https://"):
+            shown.append(t)
+    return {"since": since, "to": max(r["filing_date"] for r in rows if r["branch"] == "congress"),
+            "by": {k: [len(v["b"]), len(v["s"])] for k, v in sorted(by.items())}, "latest": shown[:8]}
+
+
+def track_record():
+    """What backtest.py found, kept next to this script."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "track.json")) as f:
+        return json.load(f)
+
+
 def main(out_path):
     now = datetime.now(timezone.utc)
     members = constituents()
@@ -264,6 +325,8 @@ def main(out_path):
     else:
         print("skip signals: too little volume data", file=sys.stderr)
         signals = {}
+    header["congress"] = attempt(lambda _, *a: congress(*a), "Congress", set(current), last)
+    header["track"] = attempt(lambda _: track_record(), "track record")
     rows = [{"t": s, "n": members[s]["name"], "s": members[s]["sector"], **record(s),
              **({"m": signals[s]} if signals.get(s) else {})} for s in current]
 

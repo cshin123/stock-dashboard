@@ -101,6 +101,7 @@ svg text{font:13px Inter,system-ui,sans-serif}
 .finds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 44px;margin-top:12px}
 .finds button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;padding:10px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left}
 .finds button:hover{background:var(--rule)}.finds b{font-weight:600}.finds span{font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.finds .n{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.money .fine{font-size:14px}.money a{color:inherit}
 .money :focus-visible{outline:3px solid var(--top);outline-offset:2px}
 #sig{margin-top:12px;padding:10px 0;border-block:1px solid var(--line);color:var(--pale);font-size:14px}#sig b{color:#fff;font-weight:600}#sig p+p{margin-top:4px}
 footer{border-top:1px solid var(--rule);padding-block:18px 40px;font-size:14px;color:var(--soft)}
@@ -141,12 +142,15 @@ const PAGE=`<div id="dim"></div><div class="band"><div class="wrap">
 <section class="market money" id="money" hidden><div class="wrap">
 <h2>Where the money is going</h2>
 <p>Heavy trading can be a sign that big investors are active, but it can't show who is trading, and every trade has a buyer and a seller. Treat these as places to look closer, not as reasons to buy.</p>
-<h3>Sector strength</h3><p id="fp"></p>
+<div id="sf"><h3>Sector strength</h3><p id="fp"></p>
 <div class="key"><span style="--c:var(--top)">Traded in stocks that closed higher that day</span><span class="med" style="--c:var(--ink)">Whole market</span></div>
 <div class="flow" id="flow"></div>
 <p>Stronger means a sector beat the whole market on both this measure and the price change of its middle stock. Weaker means it trailed on both.</p>
-<h3>Unusual volume</h3><div class="pills" id="vt" role="group" aria-label="Volume over"></div><p id="vp"></p><div class="finds" id="vl"></div>
-<h3>Trend check</h3><div class="pills" id="kt" role="group" aria-label="Kind of trend"></div><p id="kp"></p><div class="finds" id="kl"></div>
+</div><div id="uv"><h3>Unusual volume</h3><div class="pills" id="vt" role="group" aria-label="Volume over"></div><p id="vp"></p><div class="finds" id="vl"></div>
+</div><div id="tc"><h3>Trend check</h3><div class="pills" id="kt" role="group" aria-label="Kind of trend"></div><p id="kp"></p><div class="finds" id="kl"></div></div>
+<div id="cg" hidden><h3>What Congress is trading</h3><div class="pills" id="ct" role="group" aria-label="Congress trades"></div><p id="cp"></p><div class="finds" id="cl"></div>
+<p class="fine">Members of Congress must report trades by themselves and their close family, but have up to 45 days, and some report late. Reports give a dollar range, not an exact amount. Data from official House and Senate reports, collected by <a href="https://www.kadoa.com/congress" target="_blank" rel="noopener">Kadoa</a>.</p></div>
+<div id="tr" hidden><h3>Do these signals work?</h3><p id="tp"></p><div class="key"><span style="--c:var(--top)">How often it beat the S&amp;P 500 a month later</span><span class="med" style="--c:var(--ink)">Any stock</span></div><div class="flow" id="tl"></div><p class="fine" id="tf"></p></div>
 </div></section>
 <section class="market"><div class="wrap">
 <h2 id="mh"></h2>
@@ -349,8 +353,35 @@ function trends(){
   $('kp').textContent=KIND[kind][1]+(f.length?' '+(f.length>8?'These 8 had the heaviest':'Sorted by')+' trading compared with their own normal over the past 5 trading days. The percentage is the price change in that time.':' No stock fits this today.');
   finds($('kl'),f.slice(0,8),1);
 }
+let side='b';
+function congress(){
+  const g=D.congress;if(!g)return;$('cg').hidden=false;
+  pills($('ct'),[['b','Most buyers'],['s','Most sellers'],['new','Latest reports']],side,k=>{side=k;congress()});
+  const box=$('cl'),find=t=>S.find(s=>s.t===t),when='since '+day(g.since,brief)+', from reports up to '+day(g.to,brief);
+  const line=(s,right,left,small,label)=>{const b=el('button');b.type='button';b.onclick=()=>pick(s,true);b.append(el('b','',s.t),el('b','n',right),el('span','',left),el('span','n',small));b.setAttribute('aria-label',label);return b};
+  if(side==='new'){
+    const cash=n=>'$'+(n>=1e6?n/1e6+'M':n>=1e3?Math.round(n/1e3)+'K':n);
+    $('cp').textContent='The newest reports, up to two trades from each person. The first date is the trade, the second is the report.';
+    box.replaceChildren(...g.latest.map(([filed,made,t,k,who,from,lo,hi])=>{const amount=lo&&hi?cash(lo)+' to '+cash(hi):'Amount not given',did=k==='b'?'Bought':'Sold',s=find(t);
+      return line(s,did+' '+amount,who+' ('+from+')',day(made,brief)+' → '+day(filed,brief),[t,s.n,did,amount,who,'traded '+day(made,brief),'reported '+day(filed,brief)].join(', '))}));return;
+  }
+  const i=side==='b'?0:1,top=Object.entries(g.by).filter(([,n])=>n[i]).sort((a,b)=>b[1][i]-a[1][i]||a[1][1-i]-b[1][1-i]).slice(0,8);
+  $('cp').textContent='How many members of Congress '+(i?'sold':'bought')+' each stock '+when+'. Each person counts once per stock, however much they traded.';
+  box.replaceChildren(...top.map(([t,n])=>{const s=find(t),a=n[i]+(i?n[i]>1?' sellers':' seller':n[i]>1?' buyers':' buyer'),o=n[1-i]+(i?n[0]===1?' buyer':' buyers':n[1]===1?' seller':' sellers');return line(s,a,s.n,o,[t,s.n,a,o].join(', '))}));
+}
+function record(){
+  const t=D.track;if(!t)return;$('tr').hidden=false;const any=t.rows.any;
+  const names={steady:KIND.steady[0],spike:KIND.spike[0],stretched:KIND.stretched[0],heavy:'Unusual volume'},won=Object.keys(names).map(k=>t.rows[k].won);
+  const weak=Math.max(...won)-any.won<5;
+  $('tp').textContent=weak?'Not on their own. From '+day(t.from,{month:'long',year:'numeric'})+' to '+day(t.to,{month:'long',year:'numeric'})+', stocks with these signals beat the S&P 500 over the next month about as often as any other stock did.'
+    :'At least one did better than picking any stock from '+day(t.from,{month:'long',year:'numeric'})+' to '+day(t.to,{month:'long',year:'numeric'})+', which doesn\'t mean it will again.';
+  $('tl').replaceChildren(...Object.entries(names).map(([k,n])=>{const x=t.rows[k],d=el('div'),bar=el('div','bar'),i=el('i'),u=el('u');i.style.width=x.won+'%';u.style.left=any.won+'%';bar.append(i,u);
+    d.append(el('b','',n),bar,el('small','',x.won+'% · average '+pct(x.by,1)));return d}));
+  $('tf').textContent='Any stock: '+any.won+'%. The average is how far these stocks finished above or below the S&P 500; a few big winners can lift it. Tested on today\'s S&P 500 companies, which makes the past look a little better than it was. Sector strength and Congress trades were not tested.';
+}
 function money(){
-  if(!D.flow)return;$('money').hidden=false;
+  congress();record();
+  $('money').hidden=!(D.flow||D.congress);if(!D.flow){for(const i of['sf','uv','tc'])$(i).hidden=true;return}
   const all=D.flow.all,secs=[...D.flow.sectors].sort((a,b)=>b.up-a.up),name=t=>S.find(s=>s.t===t).n;
   $('fp').textContent='From '+day(D.week,brief)+' to '+day(D.asOf,brief)+', '+secs[0].s+' stood out: $'+Math.round(secs[0].up)+' of every $100 traded was in stocks that closed higher that day. Across the whole market it was $'+Math.round(all.up)+'. "Was" is the 5 trading days before that.';
   $('flow').replaceChildren(...secs.map(s=>{
