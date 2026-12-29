@@ -5,6 +5,7 @@ A 3D dashboard of the 10 best performing S&P 500 stocks over 1 day, 1 week, 1 mo
 - `index.html`, `simple.js`, `portal.js`, `cut.js`, `glass.js`, `chat.js`, `city.js`, `head.js`: the page. `three.module.min.js` is [three.js](https://threejs.org) (MIT license).
 - `music/`, `v/`: background music and the recorded voice. `film/`: the opening films for upright screens and where things are in each frame.
 - `fresh.js`: added to the page when it is published, so a saved copy of an older version reloads itself.
+- `app/`: the icon, name and full-screen start for phones that add the site to the home screen. `head.html` is added to the page when it is published. The PNG icons are drawn from `icon.svg`.
 - `data.json`: prices, written by `update.py` from Yahoo Finance and Wikipedia's S&P 500 list.
 - `forecast.json`: Wall Street year-end targets with their sources. Updated by hand.
 - `.github/workflows/site.yml`: collects new prices after each US trading day and publishes the site to GitHub Pages.

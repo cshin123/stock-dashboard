@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="bg" cx="50%" cy="48%" r="72%"><stop offset="0" stop-color="#4a6bff"/><stop offset=".55" stop-color="#1d2bd8"/><stop offset="1" stop-color="#141c94"/></radialGradient>
+<radialGradient id="in"><stop offset="0" stop-color="#2450c8"/><stop offset=".55" stop-color="#0a1440"/><stop offset="1" stop-color="#02040c"/></radialGradient>
+<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter></defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="162" fill="none" stroke="#7fdcff" stroke-width="26" filter="url(#glow)"/>
+<circle cx="256" cy="256" r="162" fill="url(#in)" stroke="#fff" stroke-width="14"/>
+<g><rect x="168" y="262" width="46" height="74" rx="9" fill="#fff"/><rect x="233" y="216" width="46" height="120" rx="9" fill="#fff"/><rect x="298" y="164" width="46" height="172" rx="9" fill="#ff9478"/></g>
+</svg>

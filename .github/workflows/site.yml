@@ -50,16 +50,21 @@ jobs:
       - name: Gather the site
         run: |
           mkdir /tmp/site
-          cp -r index.html simple.js portal.js cut.js glass.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v /tmp/site/
+          cp -r index.html simple.js portal.js cut.js glass.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v app /tmp/site/
           # Browsers keep files for 10 minutes. A new address for each version makes them load the page's scripts together.
           sed -i -E -e "s#'\./(simple|portal|cut|glass|chat|city|head)\.js'#'./\1.js?v=${GITHUB_SHA::8}'#g" -e "s#href=\"(simple|portal)\.js\"#href=\"\1.js?v=${GITHUB_SHA::8}\"#g" /tmp/site/{index.html,simple.js,portal.js,cut.js,glass.js,chat.js,city.js,head.js}
           # The films and the positions in them belong together. Their address changes only when they do, so visitors don't load them again for nothing.
           FILM=$(cat film/* | sha1sum | cut -c1-8)
           sed -i -E "s#(\.mp4|flight\.json|glass\.json)'#\1?v=$FILM'#g" /tmp/site/cut.js /tmp/site/glass.js
           # Phones can reopen a saved copy of the page. fresh.js compares it with version.txt and loads the new one.
-          echo "${GITHUB_SHA::8}" > /tmp/site/version.txt
-          sed "s/VERSION/${GITHUB_SHA::8}/" fresh.js > /tmp/site/fresh.js
-          sed -i "s#</title>#</title><script src=\"fresh.js?v=${GITHUB_SHA::8}\" defer></script>#" /tmp/site/index.html
+          # The version is the commit with the new prices, which GITHUB_SHA is not on scheduled runs.
+          NOW=$(git rev-parse HEAD | cut -c1-8)
+          echo "$NOW" > /tmp/site/version.txt
+          sed "s/VERSION/$NOW/" fresh.js > /tmp/site/fresh.js
+          sed -i -e "s#data\.json\(['\"]\)#data.json?v=$NOW\1#g" -e "s#</title>#</title><script src=\"fresh.js?v=$NOW\" defer></script>#" /tmp/site/index.html
+          # The icon, name and full-screen start for phones that add the site to the home screen.
+          sed -i '/<\/title>/r app/head.html' /tmp/site/index.html
+          rm /tmp/site/app/head.html /tmp/site/app/icon.svg
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
