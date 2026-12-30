@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-23",
+ "asOf": "2026-12-30",
  "end": "2027",
  "firms": [
   ["Deutsche Bank", 9000], ["UBS", 8900], ["Fundstrat", 8900], ["Goldman Sachs", 8700], ["Morgan Stanley", 8700, "12 months"], ["Barclays", 8700],
   ["Societe Generale", 8500], ["Citigroup", 8300], ["Wells Fargo", 8200], ["RBC", 8050, "12 months"], ["Bank of America", 7800], ["JPMorgan", 7700], ["Stifel", 7000]
  ],
  "sources": [
-  ["AktienCheck, Dec 22", "https://aktiencheck.de/en/artikel/sp-500-prognose-2027-22-12-2026"],
-  ["BigGo Finance, Dec 23", "https://finance.biggo.com/news/3049c06e-4d0f-4dd4-89df-3ebfd22d9f8c"],
-  ["FinanceFeeds, Dec 8", "https://financefeeds.com/stock-market-forecast-2027-sp-500-targets-wall-street/"]
+  ["24/7 Wall St., Dec 29", "https://247wallst.com/investing/2026/12/29/wall-street-sees-a-fifth-straight-up-year-for-the-sp-500-the-last-fifth-year-was-2007/"],
+  ["Cardano Capital, Dec 28", "https://cardanocapital.substack.com/p/s-and-p-500-2027-price-targets-wall"],
+  ["Methodical Trades, Dec 27", "https://www.methodicaltrades.com/insights/wall-street-targets-2027"]
  ]
 }
