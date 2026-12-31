@@ -123,37 +123,42 @@ def insiders(path):
     today = datetime.now(u.NY).date()
     first = date.fromisoformat(old["through"]) + timedelta(1) if old["through"] else today - timedelta(FIRST_DAYS)
     symbols, rows, seen, through, lists = ciks(), old["rows"], 0, old["through"], {}
-    day = first
-    while day < today:
-        if day.weekday() < 5:
-            folder, name = f"{ARCHIVE}edgar/daily-index/{day.year}/QTR{(day.month + 2) // 3}/", f"form.{day:%Y%m%d}.idx"
-            if folder not in lists:
+    # The SEC sometimes publishes a day's list a day or more late, even after the next one. Keep asking for
+    # days without a list for 10 days; most of them turn out to be holidays.
+    waiting = {date.fromisoformat(d) for d in old.get("missing", [])}
+    days = waiting | {first + timedelta(n) for n in range((today - first).days)}
+    missing = []
+    for day in sorted(d for d in days if d.weekday() < 5):
+        folder, name = f"{ARCHIVE}edgar/daily-index/{day.year}/QTR{(day.month + 2) // 3}/", f"form.{day:%Y%m%d}.idx"
+        if folder not in lists:
+            try:
                 lists[folder] = {i["name"] for i in json.loads(sec(folder + "index.json"))["directory"]["item"]}
-            index = ""
-            if name in lists[folder]:
-                index = sec(folder + name).decode("latin-1")
-            elif not any(n.startswith("form.") and n > name for n in lists[folder]) and day >= today - timedelta(4):
-                break  # not out yet, so try again next time; an older day without a list was a holiday
-            urls = set()
-            for line in index.splitlines():
-                m = re.match(r"4 .*\s(\d+)\s+\d{8}\s+(edgar/data/\S+\.txt)\s*$", line)
-                if m and int(m[1]) in symbols:
-                    urls.add(ARCHIVE + m[2])
-            # The same filing can be listed under the company and under the person.
-            urls = {x.rsplit("/", 1)[1]: x for x in urls}.values()
-            with ThreadPoolExecutor(6) as pool:
-                got = list(pool.map(lambda x: form4(x, day.isoformat(), symbols), urls))
-            rows += [r for g in got for r in g]
-            seen += len(got)
-            if index:
-                print(day, len(got), "filings", sum(map(len, got)), "trades", flush=True)
-        through = day.isoformat()
-        day += timedelta(1)
+            except RuntimeError:
+                if today.month % 3 != 1 or today.day > 10:
+                    raise
+                lists[folder] = set()  # a new quarter's folder appears with its first list
+        if name not in lists[folder]:
+            if day >= today - timedelta(10):
+                missing.append(day.isoformat())
+            continue
+        urls = set()
+        for line in sec(folder + name).decode("latin-1").splitlines():
+            m = re.match(r"4 .*\s(\d+)\s+\d{8}\s+(edgar/data/\S+\.txt)\s*$", line)
+            if m and int(m[1]) in symbols:
+                urls.add(ARCHIVE + m[2])
+        # The same filing can be listed under the company and under the person.
+        urls = {x.rsplit("/", 1)[1]: x for x in urls}.values()
+        with ThreadPoolExecutor(6) as pool:
+            got = list(pool.map(lambda x: form4(x, day.isoformat(), symbols), urls))
+        rows += [r for g in got for r in g]
+        seen += len(got)
+        through = max(through or "", day.isoformat())
+        print(day, len(got), "filings", sum(map(len, got)), "trades", flush=True)
     keep = (today - timedelta(KEEP_DAYS)).isoformat()
     start = max(old["from"] or first.isoformat(), keep)
     rows = sorted(r for r in rows if r[0] >= keep)
-    write(path, {"through": through, "from": start, "rows": rows})
-    print("insiders", start, "to", through, "| new filings", seen, "| rows", len(rows), Counter(r[3] for r in rows))
+    write(path, {"through": through, "from": start, "missing": missing, "rows": rows})
+    print("insiders", start, "to", through, "| new filings", seen, "| rows", len(rows), Counter(r[3] for r in rows), "| no list yet", missing)
 
 
 def holdings(cik, filing):
