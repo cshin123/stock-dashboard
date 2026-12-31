@@ -1,0 +1,28 @@
+name: Check the SEC lists
+on:
+  push:
+    branches: [sec-check]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+        run: |
+          python3 - <<'P'
+          import json, sec
+          F = sec.ARCHIVE + "edgar/daily-index/2026/QTR4/"
+          d = json.loads(sec.sec(F + "index.json"))["directory"]
+          n = sorted(i["name"] for i in d["item"])
+          print("LOOK", len(n), [x for x in n if x.startswith("form.")][-6:], [i for i in d["item"]][-2:])
+          for day in ("20261223", "20261224", "20261228", "20261229", "20261230"):
+              try:
+                  t = sec.sec(F + f"form.{day}.idx").decode("latin-1")
+                  print("LOOK", day, len(t), t[:200].replace("\n", " | "))
+              except Exception as e:
+                  print("LOOK", day, e)
+          P
