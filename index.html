@@ -33,10 +33,10 @@ h1{font-size:clamp(34px,3.1vw,44px);white-space:nowrap}
 #sky{margin-top:8px;font-weight:500;max-width:44ch;font-size:15px}
 #sky::before{content:"";display:inline-block;margin-right:9px;width:8px;height:8px;background:var(--hot);box-shadow:0 0 12px var(--hot);transform:rotate(45deg)}.dull #sky::before{background:var(--down);box-shadow:0 0 12px var(--down)}
 #stale{font-weight:600;margin-top:8px}
-[role=tablist]{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(600px,48vw);padding:4px;flex:none}
-#pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/6);border-radius:9px;corner-shape:bevel;background:var(--spec);box-shadow:0 0 28px rgba(150,170,255,.55);transform:translateX(calc(var(--t,0)*100%));transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+[role=tablist]{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:min(660px,50vw);padding:4px;flex:none}
+#pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n,6));border-radius:9px;corner-shape:bevel;background:var(--spec);box-shadow:0 0 28px rgba(150,170,255,.55);transform:translateX(calc(var(--t,0)*100%));transition:transform .5s cubic-bezier(.2,.9,.2,1)}
 [role=tab]{position:relative;font-weight:500;line-height:1.2;min-height:46px;padding:4px 2px;border:0;border-radius:9px;background:none;transition:color .25s}
-[role=tab][aria-selected=true]{font-weight:600;color:#050b14}
+[role=tab][aria-selected=true]{font-weight:600;color:#050b14}#tab-live i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:currentColor;opacity:.55;vertical-align:1px}#tab-live.on i{background:#ff4d2e;opacity:1;animation:beat 2s ease-out infinite}#tab-live.wait i{animation:beat .8s ease-out infinite}@keyframes beat{0%{box-shadow:0 0 0 0 rgba(255,90,60,.8)}70%,to{box-shadow:0 0 0 7px rgba(255,90,60,0)}}@media(prefers-reduced-motion:reduce){#tab-live i{animation:none!important}}
 .short{display:none}
 .note{font-weight:500!important;font-size:14px!important;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
 #list{--h:46px;grid-area:2/1/4/2;align-self:end;position:relative;height:calc(var(--h)*10 + 12px);overflow:hidden}
@@ -304,7 +304,7 @@ html:not(.plain,.full,.touring,.typing,.arriving) body::after{content:"";positio
 <div class="key"><span style="--c:var(--top)">Top 10</span><span style="--c:var(--pick)">Selected stock</span><span style="--c:var(--dot)">Every other stock</span><span class="med" style="--c:var(--ink)">Middle of the sector</span></div>
 <div id="swarm"><svg role="img" aria-label="Every S&amp;P 500 stock placed by price change, grouped by sector"></svg><div class="tip" hidden></div></div>
 </div></section>
-<div class="wrap"><footer>Ranks every stock in the S&amp;P 500 by change in closing price, not counting dividends. Taller towers gained more, and red ones hanging under a platform fell. Heights are on a log scale so the biggest winners still fit. NEW and the arrows show how the top 10 changed since the previous close. Space turns red when the S&amp;P 500 index is down. The spoken voice is computer generated. Prices come from Yahoo Finance and update after the market closes each trading day. For information only, not investment advice.</footer></div>
+<div class="wrap"><footer>Ranks every stock in the S&amp;P 500 by change in closing price, not counting dividends. Taller towers gained more, and red ones hanging under a platform fell. Heights are on a log scale so the biggest winners still fit. NEW and the arrows show how the top 10 changed since the previous close. Space turns red when the S&amp;P 500 index is down. The spoken voice is computer generated. Prices come from Yahoo Finance and update after the market closes each trading day. The Live tab shows prices during the trading day, about a minute old at most times. For information only, not investment advice.</footer></div>
 <div id="menu" class="glass" role="dialog" aria-label="Options" hidden>
 <div class="mh"><h2>Options</h2><button type="button" class="x" aria-label="Close options"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
 <div id="views" role="group" aria-label="Shape of the market"></div>
@@ -326,6 +326,7 @@ const pct=(n,d=2)=>{const s=form(d).format(Math.abs(n));return(+s.replace(/,/g,'
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)');
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let feed=null,asking=false;const order=()=>[...$('tabs').querySelectorAll('button')].map(b=>b.id.slice(4));
 let D,S,IX,key='1d',pi=0,pos=1,picked=null,cur,playing=0,lastRank=0,dots=[],city=null,leaders=[],hover=null;
 const rows=new Map();let entering=false,money=null;
 
@@ -404,10 +405,11 @@ function refreshMix(){
 }
 const mixed=()=>MIX.made[key]??=(()=>{const a=from(),on=MIX.of.filter(s=>s.c[pi]!=null).map(series),n=a+size(),o=Array(a);if(!on.length)return[];
   for(let i=a;i<=n;i++)o.push(100*on.reduce((t,v)=>t+v[i]/v[a],0)/on.length);return o})();
-const series=s=>s.mix?mixed():key==='1d'?s.I:s.D;
-const from=()=>key==='1d'?0:D.starts[key];
-const size=()=>(key==='1d'?D.times.length:D.dates.length)-1-from();
-const label=(i,o)=>{if(key==='1d'){const t=D.times[i];if(!/^\d/.test(t))return t;const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' AM':' PM')}return day(D.dates[i],o)};
+const series=s=>s.mix?mixed():key==='live'?s.L:key==='1d'?s.I:s.D;
+const oneDay=()=>key==='1d'||key==='live',times=()=>key==='live'?D.liveTimes:D.times;
+const from=()=>oneDay()?0:D.starts[key];
+const size=()=>(oneDay()?times().length:D.dates.length)-1-from();
+const label=(i,o)=>{if(oneDay()){const t=times()[i];if(!/^\d/.test(t))return t;const[h,m]=t.split(':');return(h%12||12)+':'+m+(h<12?' AM':' PM')}return day(D.dates[i],o)};
 const at=(s,p)=>{const v=series(s),a=from(),x=a+p*size(),i=Math.floor(x),y=v[i],z=v[Math.min(i+1,v.length-1)];return y+(z-y)*(x-i)};
 const change=(s,p)=>s.c[pi]==null?null:p>=1?s.c[pi]:(at(s,p)/series(s)[from()]-1)*100;
 const ranked=p=>S.filter(s=>s.c[pi]!=null).map(s=>[change(s,p),s]).sort((a,b)=>b[0]-a[0]);
@@ -421,6 +423,9 @@ function row(s){
   r.mv=el('span','mv');who.firstChild.append(r.mv);b.append(r.rank,who,mini,r.price,r.chg);/* On a phone the list has the screen to itself, so a tap opens the chart. */b.onclick=()=>{if(innerWidth>800||!city){pick(s);return}if(picked!==s)pick(s);jump()};
   b.style.setProperty('--i',10);b.style.opacity=0;return r;
 }
+// A price that moved while someone watches lights up for a moment: green up, red down.
+function price(r,t){const e=r.price,was=r.was;e.textContent=t;r.was=key==='live'&&!playing&&pos>=1?at(r.s,1):null;
+  if(was!=null&&r.was!=null&&was!==r.was&&!calm.matches)e.animate([{color:r.was>was?'#7dffb0':'#ffb09c'},{color:getComputedStyle(e).color}],{duration:1600,easing:'ease-in'})}
 function mini(r){
   const v=series(r.s),a=from(),n=size(),w=r.svg.clientWidth,h=28;if(!w)return;const end=a+Math.max(1,Math.round(pos*n));
   let lo=1/0,hi=-1/0;for(let i=a;i<=a+n;i++){lo=Math.min(lo,v[i]);hi=Math.max(hi,v[i])}
@@ -433,7 +438,7 @@ function mini(r){
 const stood={};
 function before(s){const m=stood[key]??=(()=>{const a=start(D.dates.slice(0,-1)),o=new Map();if(a<0)return o;S.filter(x=>x.D[a]!=null).map(x=>[x.D.at(-2)/x.D[a],x]).sort((x,y)=>y[0]-x[0]).forEach(([,x],i)=>o.set(x,i));return o})();return m.get(s)}
 function start(dates){
-  if(key==='1d')return-1;const d=new Date(dates.at(-1)+'T12:00Z'),n={'1m':1,'3m':3,'6m':6,'1y':12}[key];
+  if(oneDay())return-1;const d=new Date(dates.at(-1)+'T12:00Z'),n={'1m':1,'3m':3,'6m':6,'1y':12}[key];
   if(n){const was=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-n);d.setUTCDate(Math.min(was,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()))}else d.setUTCDate(d.getUTCDate()-7);
   const day=d.toISOString().slice(0,10);return dates.findLastIndex(x=>x<=day);
 }
@@ -450,6 +455,8 @@ const deck={of:[],hand:false,wait:0,
         b.append(el('span','no',i+1),t,el('span','chg',pct(c,Math.abs(c)>=100?0:1)),el('span','name',s.n),g,el('span','pr',usd(at(s,pos))),el('span','go','See chart'));b.onclick=()=>{if(picked===s)jump();else{pick(s);this.to(s)}};return b}));
       this.of.forEach((s,i)=>{const r={s,svg:box.children[i].querySelector('svg')};mini(r);r.line?.setAttribute('stroke','var(--hot)')});box.scrollLeft=0;if(this.of.includes(picked))this.to(picked,true);this.mid()}
     this.mark()},
+  // The same cards with new prices.
+  fresh(){const box=$('deck');this.of.forEach((s,i)=>{const b=box.children[i],c=change(s,pos);if(!b)return;b.querySelector('.chg').textContent=pct(c,Math.abs(c)>=100?0:1);b.querySelector('.pr').textContent=usd(at(s,pos));const r={s,svg:b.querySelector('svg')};r.line=r.svg.querySelector('polyline');mini(r)})},
   mark(){const i=this.of.indexOf(picked);[...$('deck').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));root.classList.toggle('indeck',i>=0&&innerWidth<=800)},
   at(){const b=$('deck');return clamp(Math.round(b.scrollLeft/246),0,this.of.length-1)},
   mid(){const i=this.at();if(i===this.on&&$('deck').children[i]?.className)return;this.on=i;[...$('deck').children].forEach((b,j)=>b.className=i===j?'mid':'');if(this.hand)fx('tick')},
@@ -473,7 +480,7 @@ function drawList(force){
       if(!$('list').contains(f))order.forEach(b=>$('list').append(b))}
   }
   const vals=[...rows.values()].map(r=>[r,change(r.s,pos)]),max=Math.max(...vals.map(v=>v[1]),.01);
-  for(const[r,c]of vals){r.b.style.setProperty('--w',clamp(c/max,0,1));r.chg.textContent=pct(c);r.price.textContent=usd(at(r.s,pos));r.b.setAttribute('aria-pressed',r.s===picked);badge(r.mv,r.s,r.i);mini(r)}
+  for(const[r,c]of vals){r.b.style.setProperty('--w',clamp(c/max,0,1));r.chg.textContent=pct(c);price(r,usd(at(r.s,pos)));r.b.setAttribute('aria-pressed',r.s===picked);badge(r.mv,r.s,r.i);mini(r)}
   if(force||playing&&lastRank===now)deck.draw();
 }
 
@@ -488,7 +495,7 @@ function drawChart(){
   const L=50,R=w-70,T=8,B=h-26,x=i=>L+(i-a)/n*(R-L),y=c=>B-(c-lo)/(hi-lo)*(B-T);
   for(const t of nice(lo,hi,4)){add(svg,'line',{x1:L,x2:R,y1:y(t),y2:y(t),stroke:'#9fdcff','stroke-opacity':t===0?.5:.14});
     add(svg,'text',{x:0,y:y(t)+4,fill:'var(--soft)'},t===0?'0%':pct(t,Math.abs(t)%1?1:0))}
-  const short=key==='1d'||n<40?undefined:{month:'short',year:'numeric'};
+  const short=oneDay()||n<40?undefined:{month:'short',year:'numeric'};
   add(svg,'text',{x:L,y:h-5,fill:'var(--pale)'},label(a,short));
   if(w>380)add(svg,'text',{x:(L+R)/2,y:h-5,fill:'var(--pale)','text-anchor':'middle'},label(a+Math.round(n/2),short));
   add(svg,'text',{x:R,y:h-5,fill:'var(--pale)','text-anchor':'end'},label(a+n,short));
@@ -543,7 +550,7 @@ function decode(e,text){
 }
 function detail(){
   decode($('dn'),cur.n);$('ds').textContent=cur.mix?cur.s:cur.t+' · '+cur.s;mixbar();$('range').hidden=!!cur.mix;numbers();
-  $('stats').replaceChildren(...P.map(([,l],i)=>{const d=el('div',i===pi?'on':'',l),c=cur.c[i];d.append(el('b','',c==null?'–':pct(c,Math.abs(c)>=100?0:1)));
+  $('stats').replaceChildren(...P.slice(0,6).map(([,l],i)=>{const d=el('div',i===pi?'on':'',l),c=cur.c[i];d.append(el('b','',c==null?'–':pct(c,Math.abs(c)>=100?0:1)));
     if(c!=null)d.append(cur.mix?'index '+pct(IX.c[i],1):'#'+(cur.mix?'':(1+S.filter(s=>s.c[i]>c).length)+' of '+S.filter(s=>s.c[i]!=null).length));return d}));
   const v=(cur.mix?IX:cur).D.filter(x=>x!=null),lo=Math.min(...v),hi=Math.max(...v);
   $('lo').textContent=usd(lo);$('hi').textContent=usd(hi);$('spot').style.left=(v.at(-1)-lo)/(hi-lo||1)*100+'%';
@@ -594,7 +601,7 @@ function plan(){
     {h:secs[0][0],t:'The strongest sector. Its middle stock moved '+pct(secs[0][1],1)+', compared with '+pct(IX.c[pi],1)+' for the index.',go(){city.select(null);city.sector(secs[0][0])}},
     fly(c,'3. '+c.n,pct(c.c[pi])+'. $1,000 became '+grew(c)+'.'),
     fly(b,'2. '+b.n,pct(b.c[pi])+'. $1,000 became '+grew(b)+'.'),
-    fly(a,'1. '+a.n,pct(a.c[pi])+'. $1,000 became '+grew(a)+'.'+(key==='1d'?'':' Its best day was '+day(D.dates[dayAt])+', up '+pct(dayUp,1).replace('+','')+'.')),
+    fly(a,'1. '+a.n,pct(a.c[pi])+'. $1,000 became '+grew(a)+'.'+(oneDay()?'':' Its best day was '+day(D.dates[dayAt])+', up '+pct(dayUp,1).replace('+','')+'.')),
     fly(z,'Last place: '+z.n,pct(z.c[pi])+'. $1,000 became '+grew(z)+'.'),
     {h:'One peak',t:'The same stocks in order, with the best at the summit and the worst around the edge.',go(){picked=null;city.select(null);view('peak')}},
     {h:'A galaxy of stocks',t:'The biggest winners burn at the core. Everyone else trails along the arms.',go(){city.select(null);view('galaxy')}},
@@ -672,7 +679,7 @@ $('wnext').onclick=sketchNew;
 let asked,duel=[],run=0,best=+store.get('best')||0;$('best').textContent=best;
 function deal(){
   asked=key;const pool=S.filter(s=>s.c[pi]!=null),any=()=>pool[Math.floor(Math.random()*pool.length)];let a,b,n=0;
-  do{a=any();b=any()}while((a===b||Math.abs(a.c[pi]-b.c[pi])<({'1d':.5,'1w':2,'1m':4}[key]||8))&&n++<200);
+  do{a=any();b=any()}while((a===b||Math.abs(a.c[pi]-b.c[pi])<({live:.5,'1d':.5,'1w':2,'1m':4}[key]||8))&&n++<200);
   duel=[a,b];$('gq').textContent='Over '+P[pi][3]+'. Tap your pick.';$('verdict').textContent='';$('again').hidden=true;
   $('pair').replaceChildren(...duel.map(s=>{const c=el('button','card');c.type='button';c.append(el('span','k',s.t),el('span','m',s.n),el('span','g',s.s),el('span','r','?'));
     c.onclick=()=>guess(s);c.onpointermove=e=>{if(e.pointerType!=='mouse')return;const q=c.getBoundingClientRect();c.style.setProperty('--ry',((e.clientX-q.left)/q.width-.5)*14+'deg');c.style.setProperty('--rx',(.5-(e.clientY-q.top)/q.height)*12+'deg')};
@@ -761,27 +768,42 @@ function stop(){cancelAnimationFrame(playing);playing=0;$('list').classList.remo
 const face=on=>{$('go').querySelector('path').setAttribute('d',on?'M3 2h3.500v12H3zM9.500 2H13v12H9.500z':'M3 1.500v13l11-6.500z');$('go').querySelector('span').textContent=on?'Pause':'Replay'};
 $('go').onclick=()=>{
   if(!D)return;root.classList.add('replaying');if(playing){stop();moment(pos,true);return}
-  const span={'1d':9,'1w':7,'1m':10,'3m':13,'6m':16,'1y':22}[key]*1000,begin=pos>=1?0:pos;let t0;
+  const span={live:9,'1d':9,'1w':7,'1m':10,'3m':13,'6m':16,'1y':22}[key]*1000,begin=pos>=1?0:pos;let t0;
   fx('rise');face(true);$('list').classList.add('live');city?.isLive(true);hush();
   const step=t=>{t0??=t;const p=Math.min(1,begin+(t-t0)/span);if(p>=1){stop();moment(1,true);fx('done');return}moment(Math.max(p,.0001));playing=requestAnimationFrame(step)};
   playing=requestAnimationFrame(step);
 };
 $('time').oninput=e=>{if(!D)return;stop();moment(+e.target.value/1000,true);fx('slide',pos)};
 
-function show(k,focus){
-  key=k;pi=P.findIndex(p=>p[0]===k);store.set('period',k);
-  $('tabs').style.setProperty('--t',pi);for(const b of $('tabs').querySelectorAll('button')){const on=b.id==='tab-'+k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
+// The Live tab opens once its prices are here. Until then the page stays on what it was showing.
+async function goLive(focus){
+  asking=true;const b=$('tab-live');b.classList.add('wait');$('story').textContent='Getting live prices…';if(focus)b.focus();
+  try{await feed.load();if(!asking)return;asking=false;show('live',focus)}
+  catch(e){console.error(e);if(!asking)return;show(key);$('story').textContent='Live prices can’t be reached right now, so these are from the last close. Try Live again in a minute.'}
+  finally{b.classList.remove('wait')}
+}
+function useLive(){feed.apply(S,IX,D);MIX.made={};const a=MIX.of.map(s=>s.c[6]).filter(c=>c!=null);MIX.c[6]=a.length?a.reduce((x,y)=>x+y)/a.length:null;$('tab-live').classList.toggle('on',feed.open)}
+// New prices arrived: the numbers, charts and towers move, while the camera and whatever was chosen stay put.
+function liveUpdate(){useLive();if(playing||pos<1||touring||entering)return;show('live',false,true)}
+// "soft" leaves the camera, the games and the choice alone.
+function show(k,focus,soft){
+  if(k==='live'&&!feed)k='1d';
+  if(k==='live'&&D&&!feed.ready){goLive(focus);return}
+  asking=false;if(k==='live'&&D&&!soft){useLive();feed.load().catch(e=>console.error(e))}
+  key=k;pi=P.findIndex(p=>p[0]===k);if(D)store.set('period',k);
+  $('tabs').style.setProperty('--t',Math.max(0,order().indexOf(k)));for(const b of $('tabs').querySelectorAll('button')){const on=b.id==='tab-'+k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
   if(!D)return;stop();
   const top=ranked(1).slice(0,10),n={};for(const[,s]of top)n[s.s]=(n[s.s]||0)+1;
   const[sec,m]=Object.entries(n).sort((a,b)=>b[1]-a[1])[0],i=IX.c[pi];
   const st=el('span','x',top[0][1].n+' leads '+P[pi][3]+' at '+pct(top[0][0])+'. '+(m>1?m+' of the top 10 are in '+sec+'. ':''));
-  $('story').replaceChildren(st,'Prices are from the '+day(D.asOf,{weekday:'long',month:'short',day:'numeric'})+' close.');
+  $('story').replaceChildren(st,k==='live'?feed.note():'Prices are from the '+day(D.asOf,{weekday:'long',month:'short',day:'numeric'})+' close.');
   $('sky').replaceChildren(el('span','x',(i<-2?'Storm':i<0?'Turbulence':'Clear space')+': the'),el('span','short','The'),' S&P 500 is '+(i<0?'down ':'up ')+pct(Math.abs(i),1).replace('+','')+' over '+P[pi][3]+'.');
   document.documentElement.classList.toggle('dull',i<0);city?.weather(i);if(sketch.key!==key)sketchNew();
+  if(soft){cur=picked||top[0][1];moment(1,true);deck.fresh();detail();swarm();city?.heights(s=>s.c[pi]);return}
   cur=picked||top[0][1];moment(1,true);detail();swarm();$('hud').hidden=!picked||picked.mix||!city;if(!picked||picked.mix)city?.reset();city?.select(picked&&!picked.mix?picked:null);if(asked!==key)deal();city?.period(s=>s.c[pi],peak());
 }
 // Highest gain any stock reached during the period, so replayed towers stay in frame.
-const peaks={};function peak(){return peaks[key]??=S.reduce((m,s)=>{if(s.c[pi]==null)return m;const v=series(s),a=from();for(let i=a;i<v.length;i++)m=Math.max(m,(v[i]/v[a]-1)*100);return m},0)}
+const peaks={};function peak(){if(key==='live')delete peaks.live;return peaks[key]??=S.reduce((m,s)=>{if(s.c[pi]==null)return m;const v=series(s),a=from();for(let i=a;i<v.length;i++)m=Math.max(m,(v[i]/v[a]-1)*100);return m},0)}
 
 // 3D scene. If it cannot start, the page falls back to a flat layout.
 const tags=new Map();
@@ -807,9 +829,10 @@ async function build(){
 }
 
 
-P.forEach(([k,long,short])=>{const b=el('button');b.id='tab-'+k;b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-controls','list');b.setAttribute('aria-label',long);
-  b.append(el('span','long',long),el('span','short',short));b.onclick=()=>{fx('tab');picked=null;show(k)};$('tabs').append(b)});
-$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();picked=null;show(P[(pi+d+6)%6][0],true)}};
+function tab([k,long,short]){const b=el('button');b.id='tab-'+k;b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-controls','list');b.setAttribute('aria-label',long);
+  b.append(el('span','long',long),el('span','short',short));b.onclick=()=>{fx('tab');picked=null;show(k)};if(k==='live'){b.firstChild.prepend(el('i'));b.lastChild.prepend(el('i'));$('pill').after(b);$('tabs').style.setProperty('--n',7)}else $('tabs').append(b)}
+P.forEach(tab);
+$('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();picked=null;const o=order();show(o[(o.indexOf(key)+d+o.length)%o.length],true)}};
 
 {let hit=0;const q=$('q'),box=$('hits');
 const close=()=>{box.hidden=true},choose=s=>{q.value='';close();q.blur();pick(s)};
@@ -1031,7 +1054,9 @@ let booted=null;const boot=()=>booted??=prices.then(async d=>{
   S=d.stocks.map(load);IX=load(d.index);D=d;
   MIX.of=(store.get('mix')||'').split(',').map(t=>S.find(s=>s.t===t)).filter(Boolean);refreshMix();
   if(Date.now()-new Date(d.asOf+'T21:00Z')>5*864e5){$('stale').textContent='These prices are more than 5 days old. The daily update may have stopped.';$('stale').hidden=false}
-  key=landing?.period()||key;show(key);const built=build();if(store.get('seen')!==d.asOf)$('dock').querySelector('[value=brief]').classList.add('fresh');
+  // "live" stands last in P, because its change is c[6], but its tab comes first.
+  await import('./live.js').then(m=>{if(!m.feed.here)return;feed=m.feed;P.push(feed.tab);tab(feed.tab);feed.join(()=>key==='live'&&!root.classList.contains('plain'),liveUpdate)}).catch(e=>console.error('live',e));
+  key=landing?.period()||store.get('period')||key;if(!P.some(p=>p[0]===key))key='1d';if(key==='live'&&!feed.ready){show('1d');show('live')}else show(key);const built=build();if(store.get('seen')!==d.asOf)$('dock').querySelector('[value=brief]').classList.add('fresh');
   import('./money.js').then(m=>{const look=el('style','',m.MONEY_LOOK);document.head.append(look);$('money').firstElementChild.innerHTML=m.MONEY;money=m.createMoney({$,D,S,pick:s=>{pick(s);jump()}});if(!cur.mix)money.signal(cur)}).catch(e=>console.error('money',e));
   const ready=import('./chat.js').then(({createChat})=>{chat=createChat({S,IX,D,forecast:()=>ahead,key:()=>key,show:k=>{picked=null;show(k)}});offer(['Daily briefing',...chat.hello().chips])}).catch(e=>console.error(e));
   fetch('forecast.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async f=>{if(!f.firms?.length)throw 0;ahead=f;drawAhead();await ready}).catch(e=>console.error('forecast',e));
@@ -1059,7 +1084,7 @@ async function enter(quick){
     await scene.play({box:$('cut'),under:$('under'),page:landing,ac,score:music.on,voice:loud||music.on,/* the opening always speaks, unless both voice and music are off */quick:quick||calm.matches,
       async boot(){
         root.classList.remove('plain','landed');root.classList.add('arriving','full');scrollTo(0,0);await boot();
-        if(again){city?.hold(0);city?.resize();if(landing.period()!==key){picked=null;show(landing.period())}else drawList(true)}
+        if(again){city?.hold(0);city?.resize();if(landing.period()!==key||key==='live'){picked=null;show(landing.period())}else drawList(true)}
         city?.free(true);city?.resize();if(!quick&&!calm.matches){city?.shape('galaxy');await city?.ready;/* In the dark, a slow phone finds the picture quality it can keep up with. */for(let i=0;i<26&&(i<11||city&&!city.fit);i++)await new Promise(r=>setTimeout(r,100));city?.hold(6e5)}
         return{all:(S||[]).map(s=>s.c[pi]??0),top:(leaders||[]).map(s=>({t:s.t,c:pct(s.c[pi],s.c[pi]>=100?0:1)}))};
       },
