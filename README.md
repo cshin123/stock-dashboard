@@ -11,6 +11,8 @@ A 3D dashboard of the 10 best performing S&P 500 stocks over 1 day, 1 week, 1 mo
 - Trades by members of Congress come from [Kadoa's Congress Trading Monitor](https://github.com/kadoa-org/congress-trading-monitor) (MIT license, copyright 2026 Kadoa), which reads the official House and Senate reports.
 - `insiders.json`, `funds.json`: insider trades and the holdings of well-known funds, written by `sec.py` from SEC reports. The SEC wants a contact address, which is the repository secret `SEC_CONTACT`; without it these files stay as they are.
 - `money.js`: the "Where the money is going" section, shared by the simple page and the 3D market.
+- `live.js`: the Live tab. During trading hours it asks the helper in `live/` for new prices every 30 seconds.
+- `live/`: a small Cloudflare Worker that passes Yahoo Finance's current prices on to the page, which has no server of its own. The list of stocks it asks for is `symbols.json`, made when the site is published.
 - `forecast.json`: Wall Street year-end targets with their sources. Updated by hand.
 - `.github/workflows/site.yml`: collects new prices after each US trading day and publishes the site to GitHub Pages.
 

@@ -69,7 +69,7 @@ function near(a, b) { // Edit distance, for misspelled names
 
 /** env: {S, IX, D, forecast(), key(), show(key), top()} with S[i] = {t, n, s, c[6], D[]}. reply(text) -> null | {text, chips, links, stock, sector, card, list, reset} */
 export function createChat(env) {
-  const { S, IX, D } = env, KEYS = ['1d', '1w', '1m', '3m', '6m', '1y'], OVER = ['the day', 'the week', 'the month', 'the past 3 months', 'the past 6 months', 'the year'];
+  const { S, IX, D } = env, KEYS = ['1d', '1w', '1m', '3m', '6m', '1y', 'live'], OVER = ['the day', 'the week', 'the month', 'the past 3 months', 'the past 6 months', 'the year', 'the day so far'];
   const cx = { stock: null, others: [], topic: null, sector: null, rank: null, offer: null, said: null, n: {}, amount: 1000 };
   const pi = () => KEYS.indexOf(env.key()), over = () => 'over ' + OVER[pi()];
   const num = (n, d = 2) => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
@@ -108,7 +108,7 @@ export function createChat(env) {
   const site = s => s.t.toLowerCase();
   ST.report = s => { const c = s.c[pi()], a = ranked(); if (c == null) return short(s); const x = IX.c[pi()]; return about(s, 'report', name(s) + ' is ' + way(c) + ' ' + over() + '. That is number ' + (1 + a.indexOf(s)) + ' of ' + a.length + '. It is ' + (c >= x ? 'ahead of' : 'behind') + ' the S&P 500.') };
   ST.price = s => about(s, 'price', name(s) + ': the last close was ' + usd(last(s), 2) + '.');
-  const swing = (s, only) => { let a = start(); if (D.dates.length - a < 5) a = D.starts['1w']; const yr = D.dates.length - a < 8 && env.key() === '1d'; if (yr) a = D.starts['1y']; const m = moves(s, a).sort((x, y) => y[0] - x[0]); return m.length ? { m, span: yr ? 'over the year' : over() } : null };
+  const swing = (s, only) => { let a = start(); if (D.dates.length - a < 5) a = D.starts['1w']; const yr = D.dates.length - a < 8 && ['1d', 'live'].includes(env.key()); if (yr) a = D.starts['1y']; const m = moves(s, a).sort((x, y) => y[0] - x[0]); return m.length ? { m, span: yr ? 'over the year' : over() } : null };
   ST.best = s => { const w = swing(s); if (!w) return short(s); const b = w.m[0], z = w.m.at(-1); return about(s, 'best', name(s) + ', ' + w.span + '. Its best day was ' + date(b[1]) + ', ' + way(b[0], 1) + '. Its worst day was ' + date(z[1]) + ', ' + way(z[0], 1) + '.') };
   ST.why = s => { const w = swing(s); if (!w) return short(s); const b = w.m.reduce((x, y) => Math.abs(y[0]) > Math.abs(x[0]) ? y : x); return about(s, 'why', LINES.why + ' ' + name(s) + ', ' + w.span + '. Its biggest move was ' + date(b[1]) + ', ' + way(b[0], 1) + '.', { links: [['Latest ' + name(s) + ' news on Yahoo Finance', 'https://finance.yahoo.com/quote/' + s.t.replace('.', '-') + '/news/']] }) };
   ST.high = s => { let hi = 0, lo = 0; const v = s.D; v.forEach((x, i) => { if (x == null) return; if (!v[hi] || x > v[hi]) hi = i; if (!v[lo] || x < v[lo]) lo = i }); return about(s, 'high', name(s) + ', over the year. Its highest close was ' + usd(v[hi], 2) + ' on ' + date(hi) + '. Its lowest close was ' + usd(v[lo], 2) + ' on ' + date(lo) + '.') };
