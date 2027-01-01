@@ -58,9 +58,11 @@ jobs:
       - name: Gather the site
         run: |
           mkdir /tmp/site
-          cp -r index.html simple.js money.js portal.js cut.js glass.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v app /tmp/site/
+          cp -r index.html simple.js live.js money.js portal.js cut.js glass.js chat.js city.js head.js three.module.min.js forecast.json data.json music film v app /tmp/site/
+          # The list of stocks that the live price helper in live/ asks for.
+          python3 -c 'import json; print(json.dumps([s["t"].replace(".", "-") for s in json.load(open("data.json"))["stocks"]] + ["^GSPC"]))' > /tmp/site/symbols.json
           # Browsers keep files for 10 minutes. A new address for each version makes them load the page's scripts together.
-          sed -i -E -e "s#'\./(simple|money|portal|cut|glass|chat|city|head)\.js'#'./\1.js?v=${GITHUB_SHA::8}'#g" -e "s#href=\"(simple|portal)\.js\"#href=\"\1.js?v=${GITHUB_SHA::8}\"#g" /tmp/site/{index.html,simple.js,money.js,portal.js,cut.js,glass.js,chat.js,city.js,head.js}
+          sed -i -E -e "s#'\./(simple|live|money|portal|cut|glass|chat|city|head)\.js'#'./\1.js?v=${GITHUB_SHA::8}'#g" -e "s#href=\"(simple|portal)\.js\"#href=\"\1.js?v=${GITHUB_SHA::8}\"#g" /tmp/site/{index.html,simple.js,live.js,money.js,portal.js,cut.js,glass.js,chat.js,city.js,head.js}
           # The films and the positions in them belong together. Their address changes only when they do, so visitors don't load them again for nothing.
           FILM=$(cat film/* | sha1sum | cut -c1-8)
           sed -i -E "s#(\.mp4|flight\.json|glass\.json)'#\1?v=$FILM'#g" /tmp/site/cut.js /tmp/site/glass.js
