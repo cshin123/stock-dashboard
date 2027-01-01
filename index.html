@@ -167,6 +167,7 @@ footer a{color:inherit}footer{padding-block:20px 44px;font-size:14px;color:var(-
 #bar{position:absolute!important;top:96px;right:32px;display:flex;gap:8px}
 #bar button{min-height:44px;font-weight:500;padding:0 16px 0 13px;display:flex;align-items:center;gap:9px}#bar button:hover,#options[aria-expanded=true]{background:rgba(40,84,112,.9)}
 #options svg,#menu .two svg,#menu .sw svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#zoom{position:absolute;z-index:2;top:150px;right:32px;width:46px;display:grid;padding:0;overflow:hidden}#zoom button{width:100%;height:46px;padding:0;border:0;background:none;display:grid;place-items:center}#zoom button+button{border-top:1px solid var(--edge)}#zoom button:hover{background:rgba(40,84,112,.9)}#zoom button:focus-visible{outline-offset:-3px}#zoom svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round}#zoom [aria-disabled=true]{background:none;cursor:default}#zoom [aria-disabled=true] svg{opacity:.35}:is(.touring,.facing,.flat) #zoom{display:none}
 #menu{position:fixed;z-index:45;top:var(--y,150px);right:var(--x,32px);width:368px;padding:14px 16px 16px;display:grid;gap:12px;background:#07101b;box-shadow:0 22px 60px #000}#menu[hidden]{display:none}
 .mh{display:flex;align-items:center;min-height:32px}.mh h2{font-size:17px}#menu .x{top:8px;right:6px}
 #views{display:flex;border:1px solid var(--edge);border-radius:11px;corner-shape:bevel;padding:3px}#views button{flex:1 1 auto;min-height:44px;padding:0;border:0;background:none;border-radius:8px;corner-shape:bevel;font-weight:500;font-size:15px}
@@ -192,7 +193,7 @@ html:not(.replaying) .play{display:none!important}
 @media(max-width:1180px){.hero{grid-template-columns:372px minmax(0,1fr);padding-inline:20px;gap:14px 16px}.row{grid-template-columns:32px minmax(0,1fr) 72px 80px}.row .mini{display:none}.wrap{padding-inline:20px}.top{gap:16px}h1{font-size:32px}[role=tab]{font-size:14px}#cmd{width:100%}#hud{margin-bottom:66px}}
 @media(min-width:1000px) and (max-width:1180px){#cmd{width:290px}}
 @media(max-width:800px) and (max-height:720px){.full #say{max-height:17svh!important}}
-@media(max-width:800px){.long{display:none}.short{display:inline}
+@media(max-width:800px){#zoom{display:none}.long{display:none}.short{display:inline}
 .hero{display:block;min-height:0;padding:16px 0 20px;pointer-events:auto}
 .top{display:block;padding-inline:14px}h1{font-size:clamp(28px,8.700vw,38px)}#story{font-size:14px;margin-top:8px}#story .x,#sky .x{display:none}#sky{font-size:14px;margin-top:2px;font-weight:400;color:var(--soft)}#sky::before{display:none}
 [role=tablist]{width:auto;margin-top:12px;background:rgba(9,17,29,.9)}[role=tab]{font-size:16px;min-height:44px}
@@ -249,9 +250,9 @@ html:not(.plain,.full,.touring,.typing,.arriving) body::after{content:"";positio
 #cut .skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc((clamp(58px,10vh,104px) - 44px)/2);min-width:76px;min-height:44px;border:1px solid rgba(160,215,255,.4);border-radius:9px;background:rgba(0,3,10,.6);color:#d4ebfb;transition:opacity .4s}#cut.open .skip{opacity:0;pointer-events:none}#cut.open{pointer-events:none}
 #cut .names div{will-change:transform,opacity;position:absolute;left:0;top:0;opacity:0;display:grid;width:max-content;margin:34px 0 0 -30px;line-height:1.2;transform-origin:30px -20px;text-shadow:0 0 12px #000,0 0 4px #000}.names .r{font-size:15px;color:#ffd591}.names .r::before{content:"No. "}.names .t{font:400 30px/1.2 var(--head)}.names .c{font-size:23px;font-weight:600;color:#8eecff}.names .first .t{font-size:42px;color:#ffe2a8}
 /* Arrival: the galaxy fills the screen alone, then the controls come in one after another. */
-:is(.top,#bar,#list,#deck,#cmd,#hint,.play,#dock){transition:opacity .9s,translate .9s cubic-bezier(.2,.7,.2,1)}.arriving :is(.top,#bar,#list,#deck,#cmd,#hint,.play,#dock,#tags,#hud){opacity:0!important;pointer-events:none;translate:0 26px;transition:none}
-.landed #bar{transition-delay:.25s}.landed :is(#list,#deck){transition-delay:.45s}.landed :is(#cmd,.play,#hint,#dock){transition-delay:.7s}.arriving,.arriving body{overflow:hidden}
-@media(prefers-reduced-motion:reduce){#cut *,#under *{animation:none!important}:is(.top,#bar,#list,#deck,#cmd,#hint,.play,#dock){transition:none!important}}
+:is(.top,#bar,#zoom,#list,#deck,#cmd,#hint,.play,#dock){transition:opacity .9s,translate .9s cubic-bezier(.2,.7,.2,1)}.arriving :is(.top,#bar,#zoom,#list,#deck,#cmd,#hint,.play,#dock,#tags,#hud){opacity:0!important;pointer-events:none;translate:0 26px;transition:none}
+.landed :is(#bar,#zoom){transition-delay:.25s}.landed :is(#list,#deck){transition-delay:.45s}.landed :is(#cmd,.play,#hint,#dock){transition-delay:.7s}.arriving,.arriving body{overflow:hidden}
+@media(prefers-reduced-motion:reduce){#cut *,#under *{animation:none!important}:is(.top,#bar,#zoom,#list,#deck,#cmd,#hint,.play,#dock){transition:none!important}}
 </style></head><body>
 <div id="simple"></div>
 <div id="under" hidden><i class="page"></i></div>
@@ -262,7 +263,8 @@ html:not(.plain,.full,.touring,.typing,.arriving) body::after{content:"";positio
 <div class="stagebox">
 <div id="stage"><div id="tags" aria-hidden="true"></div></div>
 <div id="bar"><button type="button" id="options" class="glass" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 5h6M11.500 5h3M1.500 11h3M8.500 11h6"/><circle cx="9.500" cy="5" r="2"/><circle cx="6.500" cy="11" r="2"/></svg>Options</button><button type="button" id="full" class="glass ico" aria-label="Full screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 6V1.500H6M10 1.500h4.500V6M14.500 10v4.500H10M6 14.500H1.500V10"/></svg></button></div>
-<p id="hint"><span class="long">Drag to turn it. More views are in Options.</span><span class="short">Swipe to turn. More views are in Options.</span></p>
+<div id="zoom" class="glass" role="group" aria-label="Zoom"><button type="button" value="in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.500v11M2.500 8h11"/></svg></button><button type="button" value="out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 8h11"/></svg></button></div>
+<p id="hint"><span class="long">Drag to turn, + and − to zoom.</span><span class="short">Swipe to turn. More views are in Options.</span></p>
 <div id="tour" class="glass" hidden role="region" aria-label="Guided tour"><div class="segs"></div><button type="button" class="x ico" id="tune" aria-label="Music"><svg viewBox="0 0 16 16" aria-hidden="true"><path/></svg></button><button type="button" class="x ico" id="mute"><svg viewBox="0 0 16 16" aria-hidden="true"><path/></svg></button><button type="button" class="x" id="tourx" aria-label="Close the tour"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button><div aria-live="polite"><h2></h2><p></p></div><button type="button" class="next">Next</button></div>
 <div id="hud" class="glass" hidden><div class="n"></div><div class="t"></div><div class="c"></div><button type="button" class="open">See chart</button><button type="button" class="x" aria-label="Back to the whole city"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button></div>
 <div class="play glass"><button id="go" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13l11-6.500z"/></svg><span>Replay</span></button><input id="time" type="range" min="0" max="1000" value="1000" aria-label="Move through the period"><div id="when"></div><button type="button" id="noplay" aria-label="Close the replay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
@@ -694,6 +696,9 @@ function guess(s){
   $('verdict').textContent=(right?'Correct. ':'Not this time. ')+w.n+' did better by '+Math.abs(a.c[pi]-b.c[pi]).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' percentage points.';$('again').hidden=false;
 }
 $('again').onclick=deal;
+// Zoom buttons for a mouse. Each click is one step; the one that can go no further is dimmed.
+$('zoom').onclick=e=>{const b=e.target.closest('button');if(b){city?.zoom(b.value==='in'?.8:1.25);hush()}};
+const zoomed=z=>{const[i,o]=$('zoom').children;i.setAttribute('aria-disabled',z<=.351);o.setAttribute('aria-disabled',z>=1.299)};
 // The bar that tilts the small 3D view on phones, where one finger up or down scrolls the page.
 let leaning=false;
 {const box=$('tilt').querySelector('input');box.oninput=()=>{city?.tilt(box.value/100);hush()};box.onpointerdown=()=>{leaning=true};box.onpointerup=box.onpointercancel=box.onblur=()=>{leaning=false}}
@@ -823,7 +828,7 @@ function label3d(where){
 const flat=()=>{if(root.classList.contains('full'))wide(false);city=null;document.body.classList.add('flat')};
 async function build(){
   try{const{createCity}=await import('./city.js');
-    city=createCity($('stage'),S,{pick:s=>{if(touring){next();return}if(s)pick(s);else if(picked){pick(null);city.reset()}},hover:s=>{hover=s},touch:hush,lift:()=>touring?$('tour').offsetHeight:innerWidth<=800&&root.classList.contains('full')&&root.classList.contains('talk')?$('cmd').offsetHeight*.62:0,lite:()=>root.classList.add('lite'),frame:p=>{if(!root.classList.contains('arriving'))label3d(p)},lost:flat,talk:mouth,tilt:v=>{if(!leaning)$('tilt').querySelector('input').value=v},plane:()=>{if(touring)return;const s=S[Math.floor(Math.random()*S.length)];pick(s)},inset:()=>innerWidth>800&&!root.classList.contains('full')?$('list').offsetWidth+40:0});
+    city=createCity($('stage'),S,{pick:s=>{if(touring){next();return}if(s)pick(s);else if(picked){pick(null);city.reset()}},hover:s=>{hover=s},touch:hush,zoom:zoomed,lift:()=>touring?$('tour').offsetHeight:innerWidth<=800&&root.classList.contains('full')&&root.classList.contains('talk')?$('cmd').offsetHeight*.62:0,lite:()=>root.classList.add('lite'),frame:p=>{if(!root.classList.contains('arriving'))label3d(p)},lost:flat,talk:mouth,tilt:v=>{if(!leaning)$('tilt').querySelector('input').value=v},plane:()=>{if(touring)return;const s=S[Math.floor(Math.random()*S.length)];pick(s)},inset:()=>innerWidth>800&&!root.classList.contains('full')?$('list').offsetWidth+40:0});
     $('stage').classList.add('on');city.weather(IX.c[pi]);city.setTop(leaders);city.period(s=>s.c[pi],peak());if(pos<1)city.heights(s=>change(s,pos));if(playing)city.isLive(true);if(picked&&!picked.mix){city.select(picked);$('hud').hidden=false}
   }catch(e){console.error(e);flat()}
 }

@@ -334,6 +334,7 @@ export function createCity(host, stocks, on) {
 
   const overPlane = e => { const r = canvas.getBoundingClientRect(); v.copy(plane.position).project(camera); return v.z < 1 && Math.hypot((v.x + 1) / 2 * W - e.clientX + r.left, (1 - v.y) / 2 * H - e.clientY + r.top) < (e.pointerType === 'touch' ? 34 : 24); };
 
+  let zoomed = 0;
   // Drag to turn, pinch or Ctrl+wheel to zoom, two fingers to turn and tilt at once; plain scrolling still moves the page.
   const fingers = new Map(); let moved = 0, spread = 0;
   canvas.style.touchAction = 'pan-y'; const lowest = () => shape === 'globe' ? -1.2 : shape === 'head' ? -.35 : .12;
@@ -430,6 +431,7 @@ export function createCity(host, stocks, on) {
     const ramp = calm ? 1 : clamp((clock - since) / .9, .04, 1) ** 1.5, r = base * to.zoom * (held ? FIT.head * (W < 700 ? 1 + clamp((on.lift() / H - .4) * 1.6, 0, .3) : 1.34) : sel >= 0 ? (shape === 'globe' ? .52 : .46) : area ? .56 : FIT[shape]), turn = fingers.size ? ease(22) : ease((held ? 3 : 5) * ramp), kr = ease(3.2 * ramp);
     cam.th += (to.th - cam.th) * turn; cam.ph += (to.ph - cam.ph) * turn;
     const lean = Math.round((to.ph - lowest()) / (1.4 - lowest()) * 100); if (lean !== leant) { leant = lean; on.tilt(lean); }
+    if (to.zoom !== zoomed) on.zoom?.(zoomed = to.zoom);
     cam.r += (r - cam.r) * kr; for (const a of ['x', 'y', 'z']) cam[a] += (to[a] - cam[a]) * kr;
     const { th, ph } = cam; aim(kc);
     camera.position.set(cam.x + cam.r * Math.cos(ph) * Math.sin(th), cam.y + cam.r * Math.sin(ph), cam.z + cam.r * Math.cos(ph) * Math.cos(th));
@@ -509,6 +511,8 @@ export function createCity(host, stocks, on) {
     /** Full screen: one finger turns and tilts, nothing scrolls. */
     // How far the view is tilted, from 0 (level) to 1 (from above).
     tilt(f) { to.ph = lowest() + clamp(f, 0, 1) * (1.4 - lowest()); spin = 0; touched = performance.now(); },
+    /** Closer (below 1) or further away (above 1), within the same limits as the wheel. */
+    zoom(k) { to.zoom = clamp(to.zoom * k, .35, 1.3); touched = performance.now(); },
     /** True once the picture runs well enough, or cannot be made any lighter. */
     get fit() { return fit; },
     hold(ms) { still = performance.now() + ms; },
