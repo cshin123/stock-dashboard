@@ -19,7 +19,7 @@ const load = name => files[name] ??= (async () => {
 })().catch(e => { delete files[name]; throw e; });
 export const warm = () => { const sounds = (backdrop(document.getElementById('under')), Promise.allSettled([...['enter', 'beat', 'welcome', 'voyage', 'rise'].map(load), ...(filmed() ? [load('glass'), opening().catch(() => {}).then(reel)] : [import('./three.module.min.js')])])); sounds.then(() => filmed() ? null : prepare()).catch(() => {}); return sounds; };
 
-/* On an upright screen the flight is a rendered film. Second 4 of the film is the music's big hit, so film time minus HIT is scene time.
+/* The flight is a rendered film, in one cut for upright screens and a wide one for the rest. Second 4 of the film is the music's big hit, so film time minus HIT is scene time.
    "flight.json" says where each sun stands in every picture, so today's names can be drawn on top of it. */
 /* The two films are large. Their download is counted, so the page can say how far it is and tell a slow line from a dead one. */
 const meters = {}, part = name => { const m = meters[name]; return m?.total ? Math.min(99, Math.floor(m.got / m.total * 100)) : 0; }, stalled = name => performance.now() - (meters[name]?.at ?? performance.now()) > 9000;
@@ -29,20 +29,21 @@ const grab = async (name, tries = 3) => {
     const parts = []; for (const from = r.body.getReader(); ;) { const { done, value } = await from.read(); if (done) break; parts.push(value); m.got += value.length; m.at = performance.now(); } return new Blob(parts, { type: 'video/mp4' });
   } catch (e) { if (!--tries) throw e; await wait(1200); }
 };
-const HIT = 4, tallScreen = () => innerWidth / innerHeight < .8;
-let noFilm = false, reelReady = null; const filmed = () => !noFilm && tallScreen() && !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
+// The shape is chosen once, when the page opens: both films of one showing must match.
+const HIT = 4, CUT = innerWidth / innerHeight < .8 ? '' : '-wide';
+let noFilm = false, reelReady = null; const filmed = () => !noFilm && !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
 const reel = () => reelReady ??= (async () => {
-  const [film, track] = await Promise.all([grab('flight'), fetch('film/flight.json').then(r => r.json())]);
+  const [film, track] = await Promise.all([grab('flight' + CUT), fetch(`film/flight${CUT}.json`).then(r => r.json())]);
   const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true');
   v.src = URL.createObjectURL(film); await new Promise((yes, no) => { v.oncanplay = yes; v.onerror = () => no(new Error('film cannot play')); v.load(); }); return { v, track };
 })().catch(e => { noFilm = true; reelReady = null; throw e; });
-/* The opening on an upright screen: the page turns to glass, breaks, and feeds the portal. From second FED on, the film shows the
+/* The opening: the page turns to glass, breaks, and feeds the portal. From second FED on, the film shows the
    portal's heartbeats, one every 1.5 seconds and dark at each end, for as long as the dashboard needs to load. */
-const FED = 4.125, GONE = 3.7; let glass = null; const opening = () => import('./glass.js').then(m => { glass = m; return m.load(grab); });
+const FED = 4.125, GONE = 3.7; let glass = null; const opening = () => import('./glass.js').then(m => { glass = m; return m.load(grab, CUT); });
 /** After the third tap: waits for the opening to finish loading, telling `say` how far it is. Gives up on a dead or very slow line. */
 export const ready = async say => {
   if (!filmed() || glass?.api.ready) return; let settled = false; const began = performance.now(); opening().catch(() => {}).then(() => { settled = true; });
-  while (!settled && performance.now() - began < 40000 && !stalled('open')) { say(part('open')); await wait(150); }
+  while (!settled && performance.now() - began < 40000 && !stalled('open' + CUT)) { say(part('open' + CUT)); await wait(150); }
 };
 
 /** The sound of one showing. Everything runs through `out`, so a skip can fade it all at once. */
@@ -221,8 +222,8 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
     await wait(60); const market = await boot();
     if (!quick && !skipped && filmed()) { const since = performance.now(); let told; try {
         // The portal's heartbeat can go on for as long as the flight needs to load. Without the portal the screen is black, so wait less.
-        if (shell) told = setInterval(() => { if (performance.now() - since > 4000) caption('Loading ' + part('flight') + '%'); }, 500);
-        const late = (async () => { const most = shell ? 60000 : 14000; while (!tape && !skipped && performance.now() - since < most && !(shell && stalled('flight'))) await wait(300); })(); tape = await race(Promise.race([reel(), late]));
+        if (shell) told = setInterval(() => { if (performance.now() - since > 4000) caption('Loading ' + part('flight' + CUT) + '%'); }, 500);
+        const late = (async () => { const most = shell ? 60000 : 14000; while (!tape && !skipped && performance.now() - since < most && !(shell && stalled('flight' + CUT))) await wait(300); })(); tape = await race(Promise.race([reel(), late]));
       } catch (e) { console.error('film', e); } clearInterval(told); if (performance.now() - since > 4000) caption(''); hurry = true; }
     if (tape && !skipped) { film = tape; canvas = tape.v; canvas.className = 'film'; canvas.hidden = true; canvas.currentTime = 0; if (shell) shell.v.after(canvas); else box.prepend(canvas); }
     else if (!quick && !skipped) try { shell?.end(); box.classList.remove('shell'); film = await race(prepare()); if (film && film.tall !== innerWidth < innerHeight) { film.end(); made = null; film = await race(prepare()); } if (film) { canvas = film.canvas; canvas.className = 'film'; canvas.hidden = true; box.prepend(canvas); film.dress(market.all); film.draw(.02); } } catch (e) { console.error('scene', e); film = null; made = null; }
@@ -255,7 +256,7 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
     const from = 10 - names.length, zero = performance.now() - v.currentTime * 1000, on = s => Math.max(0, s + HIT - (performance.now() - zero) / 1000);
     sound.play('rise', { on: on(-HIT), gain: .8 }); sound.play('voyage', { on: on(-LEAD), dips: LINES.slice(1).map(l => [LEAD + l.at, l.say[1] - 1.6]) }); for (const l of LINES.slice(1)) sound.play('welcome', { on: on(l.at), from: l.say[0], len: l.say[1], gain: 1.7 });
     canvas.hidden = false; canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }).finished.then(() => shell?.end()).catch(() => {}); spark.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.04)', opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
-    let dark = false, hit = false, stuck = 0, seen = -1; const len = HIT + HUSH;
+    let dark = false, hit = false, stuck = 0, seen = -1; const sides = []; const len = HIT + HUSH;
     const place = at => {
       // The film covers the screen, so its edges may be cut off: put each name where its sun really is.
       const W = innerWidth, H = innerHeight, k = Math.max(W / track.w, H / track.h), ox = (W - track.w * k) / 2, oy = (H - track.h * k) / 2, f = at * track.fps, a = Math.floor(f), u = f - a;
@@ -263,7 +264,9 @@ export async function play({ box, under, page, ac, score, voice, quick, boot, wa
         const T = track.suns[i + from], A = T[a - track.from], B = T[a + 1 - track.from] ?? A; let see = 0;
         if (A && B) { const [x, y, r, n] = A.map((z, j) => mix(z, B[j], u)), last = i === names.length - 1, X = ox + x * track.w * k, Y = oy + y * track.h * k, rad = r * track.w * k, w = d.offsetWidth, h = d.offsetHeight, up = !last && track.up[i + from];
           see = soft(last ? 9.5 : 6.6, last ? 7.5 : 5.6, n) * soft(last ? 2.2 : .95, last ? 2.7 : 1.3, n) * soft(-.05, .05, x) * soft(1.05, .95, x);   // only while the star is in the picture
-          if (see) { const z = clamp(4.4 / n, .8, 1.15), px = clamp(X - w * z / 2, 14, W - w * z - 14), py = clamp(up ? Y - rad - h * z - 12 : Y + rad + 22, H * .12, H * .8 - h * z); d.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) scale(${z.toFixed(3)})`; } }
+          if (see) { const z = clamp(4.4 / n, .8, 1.15) * (CUT ? clamp(H / 800, .8, 1.7) : 1); let px = X - w * z / 2, py = up ? Y - rad - h * z - 12 : Y + rad + 22;
+            // A wide picture has its room at the sides, so the name stands beside its star, toward the middle.
+            if (CUT) { sides[i] ??= x < .5 ? 1 : -1; px = sides[i] > 0 ? X + rad + 30 : X - rad - 30 - w * z; py = Y - h * z / 2; } px = clamp(px, 14, W - w * z - 14); py = clamp(py, H * .12, H * .8 - h * z); d.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) scale(${z.toFixed(3)})`; } }
         const o = see ? see.toFixed(2) : '0'; if (d.style.opacity !== o) d.style.opacity = o;
       });
     };

@@ -1,6 +1,6 @@
 // The page as a sheet of glass. The break-up is a film made in Blender; the page itself is drawn here, live, on every piece.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), soft = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const FW = 864, FH = 1872, SUB = 8, SHUTTER = .42 / 24;
+let FW = 864, FH = 1872; const SUB = 8, SHUTTER = .42 / 24;
 
 /** Draws what is on screen inside `root` (the simple page) on a canvas shaped like the film. Only the ink: the colour behind it is left clear. */
 export function picture(root) {
@@ -40,7 +40,7 @@ export function picture(root) {
   for (const e of root.children) if (e.tagName !== 'STYLE') walk(e, 1); return cv;
 }
 
-const PIECE = `#version 300 es
+const PIECE = () => `#version 300 es
 precision highp float; layout(location=0) in vec2 pos; layout(location=1) in vec2 uv; layout(location=2) in float id; uniform sampler2D moves; uniform vec3 eye[${SUB}]; uniform mat3 turn[${SUB}]; uniform float tn, half_, focus, detail; out vec2 vUv; out float vGain, vLod;
 vec3 spin(vec4 q,vec3 v){ return v+2.*cross(q.yzw,cross(q.yzw,v)+q.x*v); }
 void main(){ int s=gl_InstanceID; vec4 a=texelFetch(moves,ivec2(int(id)*2,s),0), q=normalize(texelFetch(moves,ivec2(int(id)*2+1,s),0));
@@ -56,9 +56,9 @@ precision highp float; in vec2 v; uniform sampler2D film, glass; uniform float g
 
 let kit = null;
 /** Fetches the film and the motion of the pieces ahead of time. */
-export const load = grab => kit ??= (async () => {
+export const load = (grab, cut = '') => kit ??= (async () => {
   const get = async (u, how) => { const r = await fetch('film/' + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[how](); };
-  const [shape, film] = await Promise.all([get('glass.json', 'json'), grab('open')]);
+  const [shape, film] = await Promise.all([get(`glass${cut}.json`, 'json'), grab('open' + cut)]); [FW, FH] = [shape.w ?? 864, shape.height ?? 1872];
   const v = document.createElement('video'); v.muted = v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true'); v.src = URL.createObjectURL(film);
   await new Promise((yes, no) => { v.oncanplay = yes; v.onerror = () => no(new Error('opening cannot play')); v.load(); });
   // Everything is drawn once while the page is being read, so the third tap costs nothing.
@@ -69,7 +69,7 @@ export const api = { ready: null };
 function stage(shape, moves) {
   const canvas = document.createElement('canvas'); canvas.width = FW; canvas.height = FH; const g = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!g) throw new Error('no webgl2');
   const make = (a, b) => { const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, a], [g.FRAGMENT_SHADER, b]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); g.attachShader(p, h); } g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('glass ' + g.getProgramInfoLog(p) + g.getAttachedShaders(p).map(h => g.getShaderInfoLog(h)).join()); return new Proxy(p, { get: (_, n) => n === 'p' ? p : g.getUniformLocation(p, n) }); };
-  const pieces = make(PIECE, INK), merge = make(FULL, MERGE), vao = g.createVertexArray(), none = g.createVertexArray(); g.bindVertexArray(vao);
+  const pieces = make(PIECE(), INK), merge = make(FULL, MERGE), vao = g.createVertexArray(), none = g.createVertexArray(); g.bindVertexArray(vao);
   for (const [i, n, d] of [[0, 2, shape.pos.flat()], [1, 2, shape.uv.flat()], [2, 1, shape.id]]) { g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW); g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 0, 0); }
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(shape.tri), g.STATIC_DRAW); g.bindVertexArray(none);
   const tex = (min, mag = min) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, min); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, mag); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); return t; };
